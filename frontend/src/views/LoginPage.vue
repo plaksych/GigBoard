@@ -10,7 +10,7 @@
       
       <el-form :model="form" :rules="rules" ref="loginFormRef" label-position="top">
         <el-form-item label="Имя пользователя" prop="username">
-          <el-input v-model="form.username" placeholder="Введите имя пользователя">
+          <el-input v-model="form.username" placeholder="Введите имя пользователя" @keyup.enter="handleLogin">
             <template #prefix>
               <el-icon><User /></el-icon>
             </template>
@@ -18,22 +18,13 @@
         </el-form-item>
         
         <el-form-item label="Пароль" prop="password">
-          <el-input v-model="form.password" type="password" placeholder="Введите пароль" show-password>
+          <el-input v-model="form.password" type="password" placeholder="Введите пароль" show-password @keyup.enter="handleLogin">
             <template #prefix>
               <el-icon><Lock /></el-icon>
             </template>
           </el-input>
         </el-form-item>
 
-        <div class="role-tips">
-          <p><strong>Тестовые пользователи:</strong></p>
-          <ul>
-            <li><code>admin</code> (пароль: <code>admin</code>) — Организатор</li>
-            <li><code>manager1</code> (пароль: <code>manager</code>) — Менеджер</li>
-            <li><code>cashier1</code> (пароль: <code>cashier</code>) — Кассир</li>
-            <li><code>tech1</code> (пароль: <code>tech</code>) — Тех. директор</li>
-          </ul>
-        </div>
         
         <el-button type="primary" class="login-btn" :loading="loading" @click="handleLogin">
           Войти
@@ -47,7 +38,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import axios from 'axios'
+import client from '../api/client'
 
 const router = useRouter()
 const loginFormRef = ref(null)
@@ -70,30 +61,19 @@ const handleLogin = async () => {
     if (valid) {
       loading.value = true
       try {
-        // В реальном приложении отправляем запрос к API:
-        // const response = await axios.post('http://localhost:8000/api/auth/login', {
-        //   username: form.username,
-        //   password: form.password
-        // })
+        const response = await client.post('/api/auth/login', {
+          username: form.username,
+          password: form.password
+        })
         
-        // Для демонстрации каркаса делаем простой мок входа, так как бэкенд еще запускается
-        let role = ''
-        if (form.username === 'admin' && form.password === 'admin') role = 'organizer'
-        else if (form.username === 'manager1' && form.password === 'manager') role = 'manager'
-        else if (form.username === 'cashier1' && form.password === 'cashier') role = 'cashier'
-        else if (form.username === 'tech1' && form.password === 'tech') role = 'tech_director'
-        else {
-          throw new Error('Неверное имя пользователя или пароль')
-        }
-        
-        localStorage.setItem('access_token', 'mock-jwt-token')
-        localStorage.setItem('user_role', role)
-        localStorage.setItem('username', form.username)
+        localStorage.setItem('access_token', response.data.access_token)
+        localStorage.setItem('user_role', response.data.role)
+        localStorage.setItem('username', response.data.username)
         
         ElMessage.success('Успешный вход в систему!')
         router.push('/')
       } catch (error) {
-        ElMessage.error(error.message || 'Ошибка авторизации')
+        ElMessage.error(error.response?.data?.detail || error.message || 'Ошибка авторизации')
       } finally {
         loading.value = false
       }
@@ -134,24 +114,6 @@ const handleLogin = async () => {
   font-size: 14px;
 }
 
-.role-tips {
-  margin-top: 15px;
-  margin-bottom: 20px;
-  background-color: #f4f4f5;
-  padding: 10px 15px;
-  border-radius: 6px;
-  font-size: 12px;
-  color: #606266;
-}
-
-.role-tips p {
-  margin: 0 0 5px 0;
-}
-
-.role-tips ul {
-  margin: 0;
-  padding-left: 20px;
-}
 
 .login-btn {
   width: 100%;

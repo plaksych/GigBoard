@@ -1,6 +1,6 @@
 <template>
   <div class="dashboard-page">
-    <h2>Панель мониторинга КП "GigBoard"</h2>
+    <h2>Панель мониторинга "GigBoard"</h2>
     <p class="subtitle">Сводные показатели деятельности концертной площадки</p>
 
     <!-- Карточки со статистикой -->
@@ -11,7 +11,7 @@
             <el-icon><Calendar /></el-icon>
           </div>
           <div class="stat-info">
-            <span class="stat-value">8</span>
+            <span class="stat-value">{{ stats.eventsCount }}</span>
             <span class="stat-label">Мероприятий запланировано</span>
           </div>
         </el-card>
@@ -22,7 +22,7 @@
             <el-icon><User /></el-icon>
           </div>
           <div class="stat-info">
-            <span class="stat-value">5</span>
+            <span class="stat-value">{{ stats.bookingsCount }}</span>
             <span class="stat-label">Бронирований в процессе</span>
           </div>
         </el-card>
@@ -33,7 +33,7 @@
             <el-icon><Ticket /></el-icon>
           </div>
           <div class="stat-info">
-            <span class="stat-value">142</span>
+            <span class="stat-value">{{ stats.ticketsSold }}</span>
             <span class="stat-label">Билетов продано</span>
           </div>
         </el-card>
@@ -44,7 +44,7 @@
             <el-icon><TrendCharts /></el-icon>
           </div>
           <div class="stat-info">
-            <span class="stat-value">185 400 ₽</span>
+            <span class="stat-value">{{ formatMoney(stats.revenue) }}</span>
             <span class="stat-label">Текущая выручка</span>
           </div>
         </el-card>
@@ -64,8 +64,12 @@
           
           <el-table :data="recentEvents" style="width: 100%">
             <el-table-column prop="title" label="Название" />
-            <el-table-column prop="date" label="Дата" width="120" />
-            <el-table-column prop="venue" label="Площадка" />
+            <el-table-column prop="event_date" label="Дата" width="160">
+              <template #default="scope">
+                {{ formatDate(scope.row.event_date) }}
+              </template>
+            </el-table-column>
+            <el-table-column prop="venue_name" label="Площадка" />
             <el-table-column prop="status" label="Статус" width="130">
               <template #default="scope">
                 <el-tag :type="getStatusTag(scope.row.status)">
@@ -129,16 +133,57 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import client from '../api/client'
 
 const userRole = computed(() => localStorage.getItem('user_role') || '')
 
-const recentEvents = ref([
-  { title: 'Рок-Концерт группы Эхо', date: '05.06.2026', venue: 'Главный Зал КП', status: 'confirmed' },
-  { title: 'DJ Storm Club Set', date: '12.06.2026', venue: 'Главный Зал КП', status: 'planned' },
-  { title: 'Вечер инди-музыки (Акустика)', date: '18.06.2026', venue: 'Малая сцена КП', status: 'planned' },
-  { title: 'Лекция "История винила"', date: '25.06.2026', venue: 'Малая сцена КП', status: 'draft' }
-])
+const recentEvents = ref([])
+const stats = ref({
+  eventsCount: 0,
+  bookingsCount: 0,
+  ticketsSold: 0,
+  revenue: 0
+})
+
+const loadDashboardData = async () => {
+  try {
+    // 5 последних событий
+    const eventsRes = await client.get('/api/events/?limit=5')
+    recentEvents.value = eventsRes.data
+    
+    // Общая статистика
+    const allEventsRes = await client.get('/api/events/')
+    stats.value.eventsCount = allEventsRes.data.length
+    
+    const bookingsRes = await client.get('/api/bookings/')
+    stats.value.bookingsCount = bookingsRes.data.filter(b => b.status === 'negotiation').length
+    
+    const ticketsRes = await client.get('/api/tickets/')
+    const soldTickets = ticketsRes.data.filter(t => t.status === 'sold')
+    stats.value.ticketsSold = soldTickets.length
+    stats.value.revenue = soldTickets.reduce((acc, t) => acc + parseFloat(t.price || 0), 0)
+  } catch (error) {
+    console.error('Ошибка загрузки данных дашборда:', error)
+  }
+}
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return ''
+  const d = new Date(dateStr)
+  return d.toLocaleString('ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
+const formatMoney = (value) => {
+  if (value === null || value === undefined) return '0.00 ₽'
+  return new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' }).format(value)
+}
 
 const getStatusTag = (status) => {
   const tags = {
@@ -161,6 +206,10 @@ const getStatusText = (status) => {
   }
   return texts[status] || status
 }
+
+onMounted(() => {
+  loadDashboardData()
+})
 </script>
 
 <style scoped>
@@ -180,16 +229,14 @@ const getStatusText = (status) => {
 }
 
 .stat-card {
-  display: flex;
-  align-items: center;
   border-radius: 8px;
 }
 
-:deep(.stat-card .el-card__body) {
+.stat-card :deep(.el-card__body) {
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 15px;
+  padding: 20px 24px;
 }
 
 .stat-icon {

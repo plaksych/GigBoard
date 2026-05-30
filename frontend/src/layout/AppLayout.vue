@@ -46,7 +46,7 @@
         </el-menu-item>
         
         <el-menu-item v-if="hasRole(['organizer', 'tech_director'])" index="/staff">
-          <el-icon><Peoples /></el-icon>
+          <el-icon><Avatar /></el-icon>
           <span>Персонал</span>
         </el-menu-item>
         

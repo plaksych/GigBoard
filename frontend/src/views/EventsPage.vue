@@ -13,6 +13,21 @@
     <!-- Фильтры -->
     <el-card class="filter-card" shadow="never">
       <el-form :inline="true" :model="filters" class="filter-form">
+        <el-form-item label="Поиск">
+          <el-input v-model="filters.search" placeholder="Поиск по названию..." clearable style="width: 200px" @keyup.enter="applyFilters" />
+        </el-form-item>
+
+        <el-form-item label="Площадка">
+          <el-select v-model="filters.venue_id" placeholder="Все площадки" clearable style="width: 180px">
+            <el-option 
+              v-for="v in venues" 
+              :key="v.venue_id" 
+              :label="v.name" 
+              :value="v.venue_id" 
+            />
+          </el-select>
+        </el-form-item>
+
         <el-form-item label="Статус">
           <el-select v-model="filters.status" placeholder="Все статусы" clearable style="width: 180px">
             <el-option label="Черновик" value="draft" />
@@ -44,7 +59,7 @@
 
     <!-- Таблица мероприятий -->
     <el-card shadow="never" class="table-card">
-      <el-table :data="events" v-loading="loading" style="width: 100%" border>
+      <el-table :data="paginatedEvents" v-loading="loading" style="width: 100%" border>
         <el-table-column prop="title" label="Название" min-width="180" />
         <el-table-column prop="event_date" label="Дата и время" width="160">
           <template #default="scope">
@@ -106,7 +121,7 @@
         <el-pagination
           v-model:current-page="currentPage"
           v-model:page-size="pageSize"
-          :total="totalEvents"
+          :total="filteredEvents.length"
           layout="total, prev, pager, next"
           @current-change="handlePageChange"
         />
@@ -197,9 +212,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import axios from 'axios'
+import client from '../api/client'
 
 const userRole = computed(() => localStorage.getItem('user_role') || '')
 const canEdit = computed(() => ['organizer', 'manager'].includes(userRole.value))
@@ -211,14 +226,13 @@ const editingId = ref(null)
 const eventFormRef = ref(null)
 
 const events = ref([])
-const venues = ref([
-  { venue_id: 1, name: 'Главный Зал КП' },
-  { venue_id: 2, name: 'Малая сцена КП' }
-])
+const venues = ref([])
 
 const filters = reactive({
   status: '',
-  dateRange: null
+  dateRange: null,
+  venue_id: '',
+  search: ''
 })
 
 const form = reactive({
@@ -240,35 +254,51 @@ const rules = {
 
 // Пагинация
 const currentPage = ref(1)
-const pageSize = ref(20)
-const totalEvents = ref(0)
+const pageSize = ref(25)
+
+watch(() => [filters.status, filters.dateRange, filters.venue_id, filters.search], () => {
+  currentPage.value = 1
+})
+
+const filteredEvents = computed(() => {
+  return events.value.filter(e => {
+    if (filters.status && e.status !== filters.status) return false
+    if (filters.venue_id && e.venue_id !== filters.venue_id) return false
+    if (filters.search && !e.title.toLowerCase().includes(filters.search.toLowerCase())) return false
+    if (filters.dateRange) {
+      const evDate = new Date(e.event_date)
+      const startDate = new Date(filters.dateRange[0] + 'T00:00:00')
+      const endDate = new Date(filters.dateRange[1] + 'T23:59:59')
+      if (evDate < startDate || evDate > endDate) return false
+    }
+    return true
+  })
+})
+
+const paginatedEvents = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  const end = start + pageSize.value
+  return filteredEvents.value.slice(start, end)
+})
 
 const loadEvents = async () => {
   loading.value = true
   try {
-    // В реальном приложении делаем запрос к API:
-    // const params = {
-    //   skip: (currentPage.value - 1) * pageSize.value,
-    //   limit: pageSize.value,
-    //   status: filters.status || undefined,
-    //   date_from: filters.dateRange ? filters.dateRange[0] : undefined,
-    //   date_to: filters.dateRange ? filters.dateRange[1] : undefined
-    // }
-    // const response = await axios.get('http://localhost:8000/api/events', { params })
-    // events.value = response.data
-    
-    // Временный мок данных
-    events.value = [
-      { event_id: 1, title: 'Рок-Концерт группы Эхо', event_date: '2026-06-05T19:00:00', event_type: 'Концерт', venue_name: 'Главный Зал КП', venue_id: 1, budget: 150000.00, status: 'confirmed', description: 'Рок-хиты' },
-      { event_id: 2, title: 'DJ Storm Club Set', event_date: '2026-06-12T22:00:00', event_type: 'Вечеринка', venue_name: 'Главный Зал КП', venue_id: 1, budget: 80000.00, status: 'planned', description: 'Электронная музыка' },
-      { event_id: 3, title: 'Вечер инди-музыки (Акустика)', event_date: '2026-06-18T20:00:00', event_type: 'Концерт', venue_name: 'Малая сцена КП', venue_id: 2, budget: 35000.00, status: 'planned', description: 'Ламповый вечер' },
-      { event_id: 4, title: 'Лекция "История винила"', event_date: '2026-06-25T18:00:00', event_type: 'Лекция', venue_name: 'Малая сцена КП', venue_id: 2, budget: 15000.00, status: 'draft', description: 'Вход свободный' }
-    ]
-    totalEvents.value = events.value.length
+    const response = await client.get('/api/events/', { params: { limit: 10000 } })
+    events.value = response.data
   } catch (error) {
     ElMessage.error('Не удалось загрузить мероприятия')
   } finally {
     loading.value = false
+  }
+}
+
+const loadVenues = async () => {
+  try {
+    const res = await client.get('/api/events/venues')
+    venues.value = res.data
+  } catch (error) {
+    console.error('Ошибка загрузки площадок:', error)
   }
 }
 
@@ -307,16 +337,16 @@ const handleSubmit = async () => {
       submitLoading.value = true
       try {
         if (editingId.value) {
-          // await axios.put(`http://localhost:8000/api/events/${editingId.value}`, form)
+          await client.put(`/api/events/${editingId.value}`, form)
           ElMessage.success('Мероприятие успешно обновлено')
         } else {
-          // await axios.post('http://localhost:8000/api/events', form)
+          await client.post('/api/events/', form)
           ElMessage.success('Мероприятие успешно создано')
         }
         modalOpen.value = false
         loadEvents()
       } catch (error) {
-        ElMessage.error('Ошибка сохранения данных')
+        ElMessage.error(error.response?.data?.detail || 'Ошибка сохранения данных')
       } finally {
         submitLoading.value = false
       }
@@ -335,11 +365,11 @@ const handleCompleteEvent = (row) => {
     }
   ).then(async () => {
     try {
-      // await axios.post(`http://localhost:8000/api/events/${row.event_id}/complete`)
+      await client.post(`/api/events/${row.event_id}/complete`)
       ElMessage.success('Мероприятие завершено и закрыто')
       loadEvents()
-    } catch {
-      ElMessage.error('Ошибка при закрытии мероприятия')
+    } catch (error) {
+      ElMessage.error(error.response?.data?.detail || 'Ошибка при закрытии мероприятия')
     }
   })
 }
@@ -355,30 +385,29 @@ const handleDeleteEvent = (row) => {
     }
   ).then(async () => {
     try {
-      // await axios.delete(`http://localhost:8000/api/events/${row.event_id}`)
+      await client.delete(`/api/events/${row.event_id}`)
       ElMessage.success('Мероприятие успешно удалено')
       loadEvents()
-    } catch {
-      ElMessage.error('Ошибка удаления')
+    } catch (error) {
+      ElMessage.error(error.response?.data?.detail || 'Ошибка удаления')
     }
   })
 }
 
 const applyFilters = () => {
   currentPage.value = 1
-  loadEvents()
 }
 
 const resetFilters = () => {
   filters.status = ''
   filters.dateRange = null
+  filters.venue_id = ''
+  filters.search = ''
   currentPage.value = 1
-  loadEvents()
 }
 
 const handlePageChange = (page) => {
   currentPage.value = page
-  loadEvents()
 }
 
 // Форматирование данных
@@ -423,6 +452,7 @@ const getStatusText = (status) => {
 
 onMounted(() => {
   loadEvents()
+  loadVenues()
 })
 </script>
 
