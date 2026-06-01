@@ -5,7 +5,7 @@ from app.database import Base
 class Artist(Base):
     __tablename__ = "artist"
 
-    artist_id = Column(Integer, primary_key=True, autoincrement=True)
+    id_artist = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String(200), nullable=False)
     genre = Column(String(100))
     contact_name = Column(String(200))

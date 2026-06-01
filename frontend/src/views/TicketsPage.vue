@@ -18,12 +18,12 @@
         </el-form-item>
 
         <el-form-item label="Мероприятие">
-          <el-select v-model="filters.event_id" placeholder="Все мероприятия" filterable clearable style="width: 250px">
+          <el-select v-model="filters.id_event" placeholder="Все мероприятия" filterable clearable style="width: 250px">
             <el-option 
               v-for="e in events" 
-              :key="e.event_id" 
+              :key="e.id_event" 
               :label="e.title" 
-              :value="e.event_id" 
+              :value="e.id_event" 
             />
           </el-select>
         </el-form-item>
@@ -110,13 +110,13 @@
       destroy-on-close
     >
       <el-form :model="generateForm" :rules="generateRules" ref="generateFormRef" label-position="top">
-        <el-form-item label="Мероприятие" prop="event_id">
-          <el-select v-model="generateForm.event_id" placeholder="Выберите мероприятие" style="width: 100%">
+        <el-form-item label="Мероприятие" prop="id_event">
+          <el-select v-model="generateForm.id_event" placeholder="Выберите мероприятие" style="width: 100%">
             <el-option 
               v-for="e in events" 
-              :key="e.event_id" 
+              :key="e.id_event" 
               :label="e.title" 
-              :value="e.event_id" 
+              :value="e.id_event" 
             />
           </el-select>
         </el-form-item>
@@ -201,21 +201,21 @@ const events = ref([])
 const filters = reactive({
   search: '',
   status: '',
-  event_id: ''
+  id_event: ''
 })
 
 // Пагинация
 const currentPage = ref(1)
 const pageSize = ref(25)
 
-watch(() => [filters.search, filters.status, filters.event_id], () => {
+watch(() => [filters.search, filters.status, filters.id_event], () => {
   currentPage.value = 1
 })
 
 const filteredTickets = computed(() => {
   return tickets.value.filter(t => {
     if (filters.status && t.status !== filters.status) return false
-    if (filters.event_id && t.event_id !== filters.event_id) return false
+    if (filters.id_event && t.id_event !== filters.id_event) return false
     if (filters.search) {
       const q = filters.search.toLowerCase()
       const cleanQ = q.replace(/\D/g, '')
@@ -240,14 +240,14 @@ const paginatedTickets = computed(() => {
 
 
 const generateForm = reactive({
-  event_id: '',
+  id_event: '',
   category: '',
   price: 0,
   quantity: 10
 })
 
 const generateRules = {
-  event_id: [{ required: true, message: 'Выберите мероприятие', trigger: 'change' }],
+  id_event: [{ required: true, message: 'Выберите мероприятие', trigger: 'change' }],
   category: [{ required: true, message: 'Введите категорию', trigger: 'blur' }],
   price: [{ required: true, message: 'Укажите цену', trigger: 'blur' }]
 }
@@ -297,7 +297,7 @@ const handlePageChange = (page) => {
 // Открытие модалки выпуска
 const openGenerateModal = () => {
   Object.assign(generateForm, {
-    event_id: events.value.length > 0 ? events.value[0].event_id : '',
+    id_event: events.value.length > 0 ? events.value[0].id_event : '',
     category: '',
     price: 0,
     quantity: 20
@@ -316,7 +316,7 @@ const handleGenerate = async () => {
         for (let i = 0; i < generateForm.quantity; i++) {
           promises.push(
             client.post('/api/tickets/', {
-              event_id: generateForm.event_id,
+              id_event: generateForm.id_event,
               category: generateForm.category,
               price: generateForm.price
             })
@@ -351,7 +351,7 @@ const handleSellSubmit = async () => {
     if (valid) {
       sellLoading.value = true
       try {
-        await client.post(`/api/tickets/${selectedTicket.value.ticket_id}/sell`, sellForm)
+        await client.post(`/api/tickets/${selectedTicket.value.id_ticket}/sell`, sellForm)
         ElMessage.success('Билет успешно продан!')
         sellModalOpen.value = false
         loadTickets()
@@ -367,7 +367,7 @@ const handleSellSubmit = async () => {
 // Оформление возврата
 const handleRefund = (ticket) => {
   ElMessageBox.confirm(
-    `Оформить возврат билета #${ticket.ticket_id} (${ticket.category}) на сумму ${formatMoney(ticket.price)}?`,
+    `Оформить возврат билета #${ticket.id_ticket} (${ticket.category}) на сумму ${formatMoney(ticket.price)}?`,
     'Возврат билета',
     {
       confirmButtonText: 'Оформить возврат',
@@ -376,7 +376,7 @@ const handleRefund = (ticket) => {
     }
   ).then(async () => {
     try {
-      await client.post(`/api/tickets/${ticket.ticket_id}/refund`)
+      await client.post(`/api/tickets/${ticket.id_ticket}/refund`)
       ElMessage.success('Возврат успешно оформлен')
       loadTickets()
     } catch (error) {

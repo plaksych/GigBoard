@@ -101,24 +101,24 @@
       destroy-on-close
     >
       <el-form :model="form" :rules="rules" ref="bookingFormRef" label-position="top">
-        <el-form-item label="Выберите артиста" prop="artist_id">
-          <el-select v-model="form.artist_id" placeholder="Выберите артиста" style="width: 100%" filterable>
+        <el-form-item label="Выберите артиста" prop="id_artist">
+          <el-select v-model="form.id_artist" placeholder="Выберите артиста" style="width: 100%" filterable>
             <el-option 
               v-for="a in artists" 
-              :key="a.artist_id" 
+              :key="a.id_artist" 
               :label="a.name" 
-              :value="a.artist_id" 
+              :value="a.id_artist" 
             />
           </el-select>
         </el-form-item>
         
-        <el-form-item label="Выберите мероприятие" prop="event_id">
-          <el-select v-model="form.event_id" placeholder="Выберите мероприятие" style="width: 100%" filterable>
+        <el-form-item label="Выберите мероприятие" prop="id_event">
+          <el-select v-model="form.id_event" placeholder="Выберите мероприятие" style="width: 100%" filterable>
             <el-option 
               v-for="e in events" 
-              :key="e.event_id" 
+              :key="e.id_event" 
               :label="`${e.title} (${formatEventDate(e.event_date)})`" 
-              :value="e.event_id" 
+              :value="e.id_event" 
             />
           </el-select>
         </el-form-item>
@@ -224,15 +224,15 @@ const paginatedBookings = computed(() => {
 })
 
 const form = reactive({
-  artist_id: '',
-  event_id: '',
+  id_artist: '',
+  id_event: '',
   fee: 0,
   notes: ''
 })
 
 const rules = {
-  artist_id: [{ required: true, message: 'Выберите артиста', trigger: 'change' }],
-  event_id: [{ required: true, message: 'Выберите мероприятие', trigger: 'change' }]
+  id_artist: [{ required: true, message: 'Выберите артиста', trigger: 'change' }],
+  id_event: [{ required: true, message: 'Выберите мероприятие', trigger: 'change' }]
 }
 
 // Загрузка бронирований
@@ -269,8 +269,8 @@ const loadRelations = async () => {
 
 const openCreateModal = () => {
   Object.assign(form, {
-    artist_id: '',
-    event_id: '',
+    id_artist: '',
+    id_event: '',
     fee: 0,
     notes: ''
   })
@@ -308,7 +308,7 @@ const handleConfirm = (row) => {
     }
   ).then(async () => {
     try {
-      await client.post(`/api/bookings/${row.booking_id}/confirm`)
+      await client.post(`/api/bookings/${row.id_booking}/confirm`)
       ElMessage.success('Бронирование и мероприятие успешно подтверждены')
       loadBookings()
     } catch (error) {
@@ -328,7 +328,7 @@ const handleCancel = (row) => {
     }
   ).then(async () => {
     try {
-      await client.post(`/api/bookings/${row.booking_id}/cancel`)
+      await client.post(`/api/bookings/${row.id_booking}/cancel`)
       ElMessage.success('Бронирование успешно отменено')
       loadBookings()
     } catch (error) {
@@ -352,7 +352,7 @@ const openRiderEditor = async (booking) => {
   riderLoading.value = true
   riderForm.requirements = ''
   try {
-    const res = await client.get(`/api/bookings/${booking.booking_id}/rider`)
+    const res = await client.get(`/api/bookings/${booking.id_booking}/rider`)
     riderForm.requirements = res.data.requirements
   } catch (error) {
     // Если райдера нет, оставляем пустым
@@ -365,9 +365,9 @@ const openRiderEditor = async (booking) => {
 const handleSaveRider = async () => {
   riderSubmitLoading.value = true
   try {
-    await client.post(`/api/bookings/${selectedBooking.value.booking_id}/rider`, {
+    await client.post(`/api/bookings/${selectedBooking.value.id_booking}/rider`, {
       requirements: riderForm.requirements,
-      booking_id: selectedBooking.value.booking_id
+      id_booking: selectedBooking.value.id_booking
     })
     ElMessage.success('Технический райдер сохранен')
     riderDrawerOpen.value = false

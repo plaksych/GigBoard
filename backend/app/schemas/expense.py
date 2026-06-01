@@ -7,7 +7,7 @@ class ExpenseBase(BaseModel):
     amount: float
     description: Optional[str] = None
     expense_date: date
-    event_id: int
+    id_event: int
 
 class ExpenseCreate(ExpenseBase):
     pass
@@ -17,10 +17,10 @@ class ExpenseUpdate(BaseModel):
     amount: Optional[float] = None
     description: Optional[str] = None
     expense_date: Optional[date] = None
-    event_id: Optional[int] = None
+    id_event: Optional[int] = None
 
 class ExpenseResponse(ExpenseBase):
-    expense_id: int
+    id_expense: int
     event_title: Optional[str] = None
     created_at: datetime
 

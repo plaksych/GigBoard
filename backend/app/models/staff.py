@@ -5,7 +5,7 @@ from app.database import Base
 class Staff(Base):
     __tablename__ = "staff"
 
-    staff_id = Column(Integer, primary_key=True, autoincrement=True)
+    id_staff = Column(Integer, primary_key=True, autoincrement=True)
     full_name = Column(String(300), nullable=False)
     role = Column(String(100), nullable=False)
     phone = Column(String(30))

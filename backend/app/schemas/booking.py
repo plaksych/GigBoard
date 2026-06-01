@@ -5,8 +5,8 @@ from typing import Optional
 class BookingBase(BaseModel):
     fee: Optional[float] = None
     notes: Optional[str] = None
-    event_id: int
-    artist_id: int
+    id_event: int
+    id_artist: int
 
 class BookingCreate(BookingBase):
     pass
@@ -15,11 +15,11 @@ class BookingUpdate(BaseModel):
     fee: Optional[float] = None
     status: Optional[str] = None
     notes: Optional[str] = None
-    event_id: Optional[int] = None
-    artist_id: Optional[int] = None
+    id_event: Optional[int] = None
+    id_artist: Optional[int] = None
 
 class BookingResponse(BookingBase):
-    booking_id: int
+    id_booking: int
     status: str
     booking_date: date
     event_title: Optional[str] = None

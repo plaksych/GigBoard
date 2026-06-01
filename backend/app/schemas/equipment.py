@@ -9,7 +9,7 @@ class EquipmentBase(BaseModel):
     ownership: Optional[str] = "own"
     cost: Optional[float] = 0.0
     description: Optional[str] = None
-    venue_id: int
+    id_venue: int
 
 class EquipmentCreate(EquipmentBase):
     pass
@@ -21,10 +21,10 @@ class EquipmentUpdate(BaseModel):
     ownership: Optional[str] = None
     cost: Optional[float] = None
     description: Optional[str] = None
-    venue_id: Optional[int] = None
+    id_venue: Optional[int] = None
 
 class EquipmentResponse(EquipmentBase):
-    equipment_id: int
+    id_equipment: int
     venue_name: Optional[str] = None
     created_at: datetime
 

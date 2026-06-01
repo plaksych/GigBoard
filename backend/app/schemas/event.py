@@ -8,7 +8,7 @@ class EventBase(BaseModel):
     event_type: str
     budget: Optional[float] = None
     description: Optional[str] = None
-    venue_id: int
+    id_venue: int
 
 class EventCreate(EventBase):
     pass
@@ -19,11 +19,11 @@ class EventUpdate(BaseModel):
     event_type: Optional[str] = None
     budget: Optional[float] = None
     description: Optional[str] = None
-    venue_id: Optional[int] = None
+    id_venue: Optional[int] = None
     status: Optional[str] = None
 
 class EventResponse(EventBase):
-    event_id: int
+    id_event: int
     status: str
     venue_name: Optional[str] = None
     created_at: datetime

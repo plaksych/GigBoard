@@ -6,27 +6,27 @@ class RiderEquipmentBase(BaseModel):
     quantity: int = 1
     is_provided: bool = False
     notes: Optional[str] = None
-    equipment_id: int
+    id_equipment: int
 
 class RiderEquipmentCreate(RiderEquipmentBase):
     pass
 
 class RiderEquipmentResponse(RiderEquipmentBase):
-    id: int
-    rider_id: int
+    id_rider_equipment: int
+    id_rider: int
     equipment_name: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 
 class TechnicalRiderBase(BaseModel):
     requirements: str
-    booking_id: int
+    id_booking: int
 
 class TechnicalRiderCreate(TechnicalRiderBase):
     pass
 
 class TechnicalRiderResponse(TechnicalRiderBase):
-    rider_id: int
+    id_rider: int
     created_at: datetime
     updated_at: datetime
     rider_equipments: list[RiderEquipmentResponse] = []

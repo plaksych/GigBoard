@@ -142,9 +142,9 @@
           <el-select v-model="selectedEventId" placeholder="Выберите мероприятие" style="width: 100%" filterable @change="loadAssignments">
             <el-option 
               v-for="e in events" 
-              :key="e.event_id" 
+              :key="e.id_event" 
               :label="e.title" 
-              :value="e.event_id" 
+              :value="e.id_event" 
             />
           </el-select>
         </div>
@@ -155,12 +155,12 @@
             <h4 style="margin: 0 0 10px 0; color: #1e3c72;">Назначить сотрудника:</h4>
             <el-form :model="assignForm" :inline="true" size="small">
               <el-form-item label="Сотрудник">
-                <el-select v-model="assignForm.staff_id" placeholder="ФИО" style="width: 170px" filterable>
+                <el-select v-model="assignForm.id_staff" placeholder="ФИО" style="width: 170px" filterable>
                   <el-option 
                     v-for="s in staffList" 
-                    :key="s.staff_id" 
+                    :key="s.id_staff" 
                     :label="s.full_name" 
-                    :value="s.staff_id" 
+                    :value="s.id_staff" 
                   />
                 </el-select>
               </el-form-item>
@@ -305,7 +305,7 @@ const openCreateModal = () => {
 }
 
 const openEditModal = (row) => {
-  editingId.value = row.staff_id
+  editingId.value = row.id_staff
   Object.assign(form, {
     full_name: row.full_name,
     role: row.role,
@@ -351,7 +351,7 @@ const handleDelete = (row) => {
     }
   ).then(async () => {
     try {
-      await client.delete(`/api/staff/${row.staff_id}`)
+      await client.delete(`/api/staff/${row.id_staff}`)
       ElMessage.success('Сотрудник успешно удален')
       loadStaff()
     } catch (error) {
@@ -368,7 +368,7 @@ const events = ref([])
 const assignments = ref([])
 
 const assignForm = reactive({
-  staff_id: '',
+  id_staff: '',
   role_at_event: '',
   rate: 0
 })
@@ -400,21 +400,21 @@ const loadAssignments = async () => {
 }
 
 const handleAssign = async () => {
-  if (!assignForm.staff_id || !assignForm.role_at_event) {
+  if (!assignForm.id_staff || !assignForm.role_at_event) {
     ElMessage.warning('Заполните ФИО сотрудника и роль на событии')
     return
   }
   try {
     await client.post(`/api/events/${selectedEventId.value}/assignments`, {
-      event_id: selectedEventId.value,
-      staff_id: assignForm.staff_id,
+      id_event: selectedEventId.value,
+      id_staff: assignForm.id_staff,
       role_at_event: assignForm.role_at_event,
       rate: assignForm.rate
     })
     ElMessage.success('Сотрудник назначен на смену!')
     
     // Сбросить форму
-    assignForm.staff_id = ''
+    assignForm.id_staff = ''
     assignForm.role_at_event = ''
     assignForm.rate = 0
     
@@ -435,7 +435,7 @@ const handleRemoveAssignment = (row) => {
     }
   ).then(async () => {
     try {
-      await client.delete(`/api/events/${selectedEventId.value}/assignments/${row.assignment_id}`)
+      await client.delete(`/api/events/${selectedEventId.value}/assignments/${row.id_assignment}`)
       ElMessage.success('Сотрудник снят со смены')
       loadAssignments()
     } catch (error) {

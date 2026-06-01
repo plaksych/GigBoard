@@ -14,12 +14,12 @@
     <el-card class="filter-card" shadow="never">
       <el-form :inline="true" :model="filters" class="filter-form">
         <el-form-item label="Площадка">
-          <el-select v-model="filters.venue_id" placeholder="Все площадки" clearable style="width: 200px" @change="loadEquipment">
+          <el-select v-model="filters.id_venue" placeholder="Все площадки" clearable style="width: 200px" @change="loadEquipment">
             <el-option 
               v-for="v in venues" 
-              :key="v.venue_id" 
+              :key="v.id_venue" 
               :label="v.name" 
-              :value="v.venue_id" 
+              :value="v.id_venue" 
             />
           </el-select>
         </el-form-item>
@@ -129,13 +129,13 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="Размещение (площадка)" prop="venue_id">
-              <el-select v-model="form.venue_id" placeholder="Выберите площадку" style="width: 100%">
+            <el-form-item label="Размещение (площадка)" prop="id_venue">
+              <el-select v-model="form.id_venue" placeholder="Выберите площадку" style="width: 100%">
                 <el-option 
                   v-for="v in venues" 
-                  :key="v.venue_id" 
+                  :key="v.id_venue" 
                   :label="v.name" 
-                  :value="v.venue_id" 
+                  :value="v.id_venue" 
                 />
               </el-select>
             </el-form-item>
@@ -216,7 +216,7 @@ const paginatedEquipment = computed(() => {
 })
 
 const filters = reactive({
-  venue_id: '',
+  id_venue: '',
   type: '',
   status: ''
 })
@@ -228,13 +228,13 @@ const form = reactive({
   ownership: 'own',
   cost: 0,
   description: '',
-  venue_id: ''
+  id_venue: ''
 })
 
 const rules = {
   name: [{ required: true, message: 'Введите наименование оборудования', trigger: 'blur' }],
   type: [{ required: true, message: 'Укажите тип', trigger: 'change' }],
-  venue_id: [{ required: true, message: 'Укажите площадку размещения', trigger: 'change' }]
+  id_venue: [{ required: true, message: 'Укажите площадку размещения', trigger: 'change' }]
 }
 
 // Загрузка оборудования
@@ -243,7 +243,7 @@ const loadEquipment = async () => {
   loading.value = true
   try {
     const params = {
-      venue_id: filters.venue_id || undefined,
+      id_venue: filters.id_venue || undefined,
       type: filters.type || undefined,
       status: filters.status || undefined
     }
@@ -270,13 +270,13 @@ const openCreateModal = () => {
     ownership: 'own',
     cost: 0,
     description: '',
-    venue_id: 1
+    id_venue: 1
   })
   modalOpen.value = true
 }
 
 const openEditModal = (row) => {
-  editingId.value = row.equipment_id
+  editingId.value = row.id_equipment
   Object.assign(form, {
     name: row.name,
     type: row.type,
@@ -284,7 +284,7 @@ const openEditModal = (row) => {
     ownership: row.ownership,
     cost: row.cost || 0,
     description: row.description || '',
-    venue_id: row.venue_id
+    id_venue: row.id_venue
   })
   modalOpen.value = true
 }
@@ -324,7 +324,7 @@ const handleDelete = (row) => {
     }
   ).then(async () => {
     try {
-      await client.delete(`/api/equipment/${row.equipment_id}`)
+      await client.delete(`/api/equipment/${row.id_equipment}`)
       ElMessage.success('Запись успешно удалена')
       loadEquipment()
     } catch (error) {

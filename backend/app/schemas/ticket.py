@@ -5,7 +5,7 @@ from typing import Optional
 class TicketBase(BaseModel):
     category: str
     price: float
-    event_id: int
+    id_event: int
 
 class TicketCreate(TicketBase):
     pass
@@ -15,7 +15,7 @@ class TicketSell(BaseModel):
     buyer_phone: str
 
 class TicketResponse(TicketBase):
-    ticket_id: int
+    id_ticket: int
     status: str
     buyer_name: Optional[str] = None
     buyer_phone: Optional[str] = None

@@ -22,7 +22,7 @@ class ArtistUpdate(BaseModel):
     description: Optional[str] = None
 
 class ArtistResponse(ArtistBase):
-    artist_id: int
+    id_artist: int
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

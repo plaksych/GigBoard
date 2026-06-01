@@ -11,14 +11,14 @@ router = APIRouter(prefix="/api/expenses", tags=["expenses"])
 
 @router.get("/", response_model=list[ExpenseResponse])
 def list_expenses(
-    event_id: Optional[int] = None,
+    id_event: Optional[int] = None,
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user)
 ):
     """Возвращает список расходов с фильтрацией по мероприятию."""
     query = db.query(Expense)
-    if event_id is not None:
-        query = query.filter(Expense.event_id == event_id)
+    if id_event is not None:
+        query = query.filter(Expense.id_event == id_event)
     return query.all()
 
 @router.post("/", response_model=ExpenseResponse, status_code=status.HTTP_201_CREATED)
@@ -28,7 +28,7 @@ def create_expense(
     current_user = Depends(require_role(["organizer"]))
 ):
     """Создает расходную статью по мероприятию."""
-    event = db.query(Event).filter(Event.event_id == data.event_id).first()
+    event = db.query(Event).filter(Event.id_event == data.id_event).first()
     if not event:
         raise HTTPException(status_code=400, detail="Указанное мероприятие не существует")
         
@@ -38,20 +38,20 @@ def create_expense(
     db.refresh(expense)
     return expense
 
-@router.put("/{expense_id}", response_model=ExpenseResponse)
+@router.put("/{id_expense}", response_model=ExpenseResponse)
 def update_expense(
-    expense_id: int,
+    id_expense: int,
     data: ExpenseUpdate,
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer"]))
 ):
     """Обновляет информацию по расходу."""
-    expense = db.query(Expense).filter(Expense.expense_id == expense_id).first()
+    expense = db.query(Expense).filter(Expense.id_expense == id_expense).first()
     if not expense:
         raise HTTPException(status_code=404, detail="Расходная статья не найдена")
         
-    if data.event_id is not None:
-        event = db.query(Event).filter(Event.event_id == data.event_id).first()
+    if data.id_event is not None:
+        event = db.query(Event).filter(Event.id_event == data.id_event).first()
         if not event:
             raise HTTPException(status_code=400, detail="Указанное мероприятие не существует")
             
@@ -62,14 +62,14 @@ def update_expense(
     db.refresh(expense)
     return expense
 
-@router.delete("/{expense_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{id_expense}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_expense(
-    expense_id: int,
+    id_expense: int,
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer"]))
 ):
     """Удаляет расходную статью."""
-    expense = db.query(Expense).filter(Expense.expense_id == expense_id).first()
+    expense = db.query(Expense).filter(Expense.id_expense == id_expense).first()
     if not expense:
         raise HTTPException(status_code=404, detail="Расходная статья не найдена")
         

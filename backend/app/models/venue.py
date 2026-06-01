@@ -5,7 +5,7 @@ from app.database import Base
 class Venue(Base):
     __tablename__ = "venue"
 
-    venue_id = Column(Integer, primary_key=True, autoincrement=True)
+    id_venue = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String(200), nullable=False)
     address = Column(String(500), nullable=False)
     capacity = Column(Integer, nullable=False)

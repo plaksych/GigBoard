@@ -23,9 +23,9 @@
                 <el-select v-model="finEventId" placeholder="Выберите мероприятие" style="width: 100%" filterable>
                   <el-option 
                     v-for="e in events" 
-                    :key="e.event_id" 
+                    :key="e.id_event" 
                     :label="e.title" 
-                    :value="e.event_id" 
+                    :value="e.id_event" 
                   />
                 </el-select>
               </el-form-item>
