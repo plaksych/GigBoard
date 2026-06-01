@@ -9,12 +9,33 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.pa
 SCHEMA_PATH = os.path.join(BASE_DIR, "GigBoard_Appendix1_DB_Schema.sql")
 TRIGGERS_PATH = os.path.join(BASE_DIR, "GigBoard_Appendix2_Triggers.sql")
 
-# Параметры подключения к серверу PostgreSQL
-DB_HOST = "localhost"
-DB_PORT = "5432"
-DB_USER = "postgres"
-DB_PASSWORD = "postgres"
-DB_NAME = "gigboard"
+import urllib.parse as urlparse
+
+# Попробуем прочитать локальный .env файл, если он существует
+env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+if os.path.exists(env_path):
+    with open(env_path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, val = line.split("=", 1)
+                os.environ[key.strip()] = val.strip()
+
+# Параметры подключения к серверу PostgreSQL (по умолчанию "postgres")
+db_url = os.getenv("DATABASE_URL")
+if db_url:
+    url = urlparse.urlparse(db_url)
+    DB_HOST = url.hostname or "localhost"
+    DB_PORT = str(url.port or "5432")
+    DB_USER = url.username or "postgres"
+    DB_PASSWORD = url.password or "postgres"
+    DB_NAME = url.path.lstrip("/") or "gigboard"
+else:
+    DB_HOST = "localhost"
+    DB_PORT = "5432"
+    DB_USER = "postgres"
+    DB_PASSWORD = "postgres"
+    DB_NAME = "gigboard"
 
 def get_pg_connection(db_name="postgres"):
     """Создает подключение к серверу PostgreSQL."""
