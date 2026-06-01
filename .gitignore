@@ -35,3 +35,6 @@ pgdata/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Ignored custom files
+start.md
