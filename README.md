@@ -32,7 +32,7 @@ GigBoard — это современная веб-система для авто
    docker compose up -d
    ```
    *   **PostgreSQL** запустится на порту `5432` (пользователь: `postgres`, пароль: `postgres`).
-   *   **pgAdmin 4** запустится на порту `5050` (логин: `admin@gigboard.ru`, пароль: `postgres`).
+   *   **pgAdmin 4** запустится на порту `5050` (логин: `admin@admin.com`, пароль: `admin`).
 
 #### Вариант Б: Локальный запуск (Host PostgreSQL)
 Если Docker Desktop не запущен, вы можете использовать локальную СУБД PostgreSQL, установленную на вашем компьютере:
