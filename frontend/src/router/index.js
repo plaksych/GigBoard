@@ -36,7 +36,7 @@ const routes = [
         path: 'bookings',
         name: 'Bookings',
         component: () => import('../views/BookingsPage.vue'),
-        meta: { roles: ['organizer', 'manager'] }
+        meta: { roles: ['organizer', 'manager', 'tech_director'] }
       },
       {
         path: 'tickets',

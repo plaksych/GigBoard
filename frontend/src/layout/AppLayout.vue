@@ -30,7 +30,7 @@
           <span>Артисты</span>
         </el-menu-item>
         
-        <el-menu-item v-if="hasRole(['organizer', 'manager'])" index="/bookings">
+        <el-menu-item v-if="hasRole(['organizer', 'manager', 'tech_director'])" index="/bookings">
           <el-icon><Checked /></el-icon>
           <span>Бронирования</span>
         </el-menu-item>
