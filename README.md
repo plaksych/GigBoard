@@ -71,6 +71,7 @@ GigBoard — это современная веб-система для авто
 6. Запустите веб-сервер API:
    ```bash
    uvicorn app.main:app --reload
+   .venv\Scripts\uvicorn app.main:app --reload
    ```
    Интерактивная документация API (Swagger) будет доступна по адресу: [http://localhost:8000/docs](http://localhost:8000/docs)
 
