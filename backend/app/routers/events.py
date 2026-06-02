@@ -38,10 +38,10 @@ def list_events(
     
     return query.offset(skip).limit(limit).all()
 
-@router.get("/{event_id}", response_model=EventResponse)
-def get_event(event_id: int, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+@router.get("/{id_event}", response_model=EventResponse)
+def get_event(id_event: int, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     """Возвращает мероприятие по ID."""
-    event = db.query(Event).filter(Event.event_id == event_id).first()
+    event = db.query(Event).filter(Event.id_event == id_event).first()
     if not event:
         raise HTTPException(status_code=404, detail="Мероприятие не найдено")
     return event
@@ -54,7 +54,7 @@ def create_event(
 ):
     """Создает новое мероприятие."""
     # Проверка площадки
-    venue = db.query(Venue).filter(Venue.venue_id == data.venue_id).first()
+    venue = db.query(Venue).filter(Venue.id_venue == data.id_venue).first()
     if not venue:
         raise HTTPException(status_code=400, detail="Указанная площадка не существует")
     
@@ -64,20 +64,20 @@ def create_event(
     db.refresh(event)
     return event
 
-@router.put("/{event_id}", response_model=EventResponse)
+@router.put("/{id_event}", response_model=EventResponse)
 def update_event(
-    event_id: int,
+    id_event: int,
     data: EventUpdate,
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer", "manager"]))
 ):
     """Обновляет мероприятие."""
-    event = db.query(Event).filter(Event.event_id == event_id).first()
+    event = db.query(Event).filter(Event.id_event == id_event).first()
     if not event:
         raise HTTPException(status_code=404, detail="Мероприятие не найдено")
     
-    if data.venue_id is not None:
-        venue = db.query(Venue).filter(Venue.venue_id == data.venue_id).first()
+    if data.id_venue is not None:
+        venue = db.query(Venue).filter(Venue.id_venue == data.id_venue).first()
         if not venue:
             raise HTTPException(status_code=400, detail="Указанная площадка не существует")
             
@@ -88,14 +88,14 @@ def update_event(
     db.refresh(event)
     return event
 
-@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{id_event}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_event(
-    event_id: int,
+    id_event: int,
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer", "manager"]))
 ):
     """Удаляет мероприятие."""
-    event = db.query(Event).filter(Event.event_id == event_id).first()
+    event = db.query(Event).filter(Event.id_event == id_event).first()
     if not event:
         raise HTTPException(status_code=404, detail="Мероприятие не найдено")
     
@@ -106,17 +106,17 @@ def delete_event(
         db.rollback()
         raise HTTPException(status_code=400, detail="Невозможно удалить мероприятие (связанные сущности)")
 
-@router.post("/{event_id}/complete")
+@router.post("/{id_event}/complete")
 def complete_event(
-    event_id: int,
+    id_event: int,
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer"]))
 ):
     """Закрывает мероприятие с переводом его в статус 'completed' через хранимую процедуру."""
     try:
         result = db.execute(
-            text("CALL sp_complete_event(:event_id, NULL, NULL, NULL)"),
-            {"event_id": event_id}
+            text("CALL sp_complete_event(:id_event, NULL, NULL, NULL)"),
+            {"id_event": id_event}
         )
         db.commit()
         # Извлекаем результат выполнения

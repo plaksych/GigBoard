@@ -18,12 +18,12 @@
         </el-form-item>
 
         <el-form-item label="Площадка">
-          <el-select v-model="filters.venue_id" placeholder="Все площадки" clearable style="width: 180px">
+          <el-select v-model="filters.id_venue" placeholder="Все площадки" clearable style="width: 180px">
             <el-option 
               v-for="v in venues" 
-              :key="v.venue_id" 
+              :key="v.id_venue" 
               :label="v.name" 
-              :value="v.venue_id" 
+              :value="v.id_venue" 
             />
           </el-select>
         </el-form-item>
@@ -167,13 +167,13 @@
         
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="Площадка" prop="venue_id">
-              <el-select v-model="form.venue_id" placeholder="Выберите площадку" style="width: 100%">
+            <el-form-item label="Площадка" prop="id_venue">
+              <el-select v-model="form.id_venue" placeholder="Выберите площадку" style="width: 100%">
                 <el-option 
                   v-for="v in venues" 
-                  :key="v.venue_id" 
+                  :key="v.id_venue" 
                   :label="v.name" 
-                  :value="v.venue_id" 
+                  :value="v.id_venue" 
                 />
               </el-select>
             </el-form-item>
@@ -231,7 +231,7 @@ const venues = ref([])
 const filters = reactive({
   status: '',
   dateRange: null,
-  venue_id: '',
+  id_venue: '',
   search: ''
 })
 
@@ -240,7 +240,7 @@ const form = reactive({
   event_date: '',
   event_type: '',
   budget: 0,
-  venue_id: '',
+  id_venue: '',
   status: 'draft',
   description: ''
 })
@@ -249,21 +249,21 @@ const rules = {
   title: [{ required: true, message: 'Введите название мероприятия', trigger: 'blur' }],
   event_date: [{ required: true, message: 'Выберите дату и время', trigger: 'change' }],
   event_type: [{ required: true, message: 'Выберите тип мероприятия', trigger: 'change' }],
-  venue_id: [{ required: true, message: 'Выберите площадку', trigger: 'change' }]
+  id_venue: [{ required: true, message: 'Выберите площадку', trigger: 'change' }]
 }
 
 // Пагинация
 const currentPage = ref(1)
 const pageSize = ref(25)
 
-watch(() => [filters.status, filters.dateRange, filters.venue_id, filters.search], () => {
+watch(() => [filters.status, filters.dateRange, filters.id_venue, filters.search], () => {
   currentPage.value = 1
 })
 
 const filteredEvents = computed(() => {
   return events.value.filter(e => {
     if (filters.status && e.status !== filters.status) return false
-    if (filters.venue_id && e.venue_id !== filters.venue_id) return false
+    if (filters.id_venue && e.id_venue !== filters.id_venue) return false
     if (filters.search && !e.title.toLowerCase().includes(filters.search.toLowerCase())) return false
     if (filters.dateRange) {
       const evDate = new Date(e.event_date)
@@ -309,7 +309,7 @@ const openCreateModal = () => {
     event_date: '',
     event_type: '',
     budget: 0,
-    venue_id: '',
+    id_venue: '',
     status: 'draft',
     description: ''
   })
@@ -317,13 +317,13 @@ const openCreateModal = () => {
 }
 
 const openEditModal = (row) => {
-  editingId.value = row.event_id
+  editingId.value = row.id_event
   Object.assign(form, {
     title: row.title,
     event_date: row.event_date,
     event_type: row.event_type,
     budget: row.budget,
-    venue_id: row.venue_id,
+    id_venue: row.id_venue,
     status: row.status,
     description: row.description || ''
   })
@@ -365,7 +365,7 @@ const handleCompleteEvent = (row) => {
     }
   ).then(async () => {
     try {
-      await client.post(`/api/events/${row.event_id}/complete`)
+      await client.post(`/api/events/${row.id_event}/complete`)
       ElMessage.success('Мероприятие завершено и закрыто')
       loadEvents()
     } catch (error) {
@@ -385,7 +385,7 @@ const handleDeleteEvent = (row) => {
     }
   ).then(async () => {
     try {
-      await client.delete(`/api/events/${row.event_id}`)
+      await client.delete(`/api/events/${row.id_event}`)
       ElMessage.success('Мероприятие успешно удалено')
       loadEvents()
     } catch (error) {
@@ -401,7 +401,7 @@ const applyFilters = () => {
 const resetFilters = () => {
   filters.status = ''
   filters.dateRange = null
-  filters.venue_id = ''
+  filters.id_venue = ''
   filters.search = ''
   currentPage.value = 1
 }

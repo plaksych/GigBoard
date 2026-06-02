@@ -10,7 +10,7 @@
 -- 1. VENUE — Площадка
 -- ============================================================
 CREATE TABLE venue (
-    venue_id    SERIAL PRIMARY KEY,
+    id_venue    SERIAL PRIMARY KEY,
     name        VARCHAR(200) NOT NULL,
     address     VARCHAR(500) NOT NULL,
     capacity    INTEGER NOT NULL CHECK (capacity > 0),
@@ -24,7 +24,7 @@ CREATE TABLE venue (
 -- 2. ARTIST — Артист
 -- ============================================================
 CREATE TABLE artist (
-    artist_id     SERIAL PRIMARY KEY,
+    id_artist     SERIAL PRIMARY KEY,
     name          VARCHAR(200) NOT NULL,
     genre         VARCHAR(100),
     contact_name  VARCHAR(200),
@@ -38,7 +38,7 @@ CREATE TABLE artist (
 -- 3. EVENT — Мероприятие
 -- ============================================================
 CREATE TABLE event (
-    event_id   SERIAL PRIMARY KEY,
+    id_event   SERIAL PRIMARY KEY,
     title      VARCHAR(300) NOT NULL,
     event_date TIMESTAMP NOT NULL,
     event_type VARCHAR(100) NOT NULL,
@@ -46,7 +46,7 @@ CREATE TABLE event (
                CHECK (status IN ('draft','planned','confirmed','completed','cancelled')),
     budget     NUMERIC(12,2),
     description TEXT,
-    venue_id   INTEGER NOT NULL REFERENCES venue(venue_id) ON DELETE RESTRICT,
+    id_venue   INTEGER NOT NULL REFERENCES venue(id_venue) ON DELETE RESTRICT,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -55,34 +55,34 @@ CREATE TABLE event (
 -- 4. BOOKING — Бронирование артиста
 -- ============================================================
 CREATE TABLE booking (
-    booking_id   SERIAL PRIMARY KEY,
+    id_booking   SERIAL PRIMARY KEY,
     fee          NUMERIC(12,2),
     status       VARCHAR(50) NOT NULL DEFAULT 'negotiation'
                  CHECK (status IN ('negotiation','confirmed','cancelled')),
     booking_date DATE NOT NULL DEFAULT CURRENT_DATE,
     notes        TEXT,
-    event_id     INTEGER NOT NULL REFERENCES event(event_id) ON DELETE CASCADE,
-    artist_id    INTEGER NOT NULL REFERENCES artist(artist_id) ON DELETE RESTRICT,
+    id_event     INTEGER NOT NULL REFERENCES event(id_event) ON DELETE CASCADE,
+    id_artist    INTEGER NOT NULL REFERENCES artist(id_artist) ON DELETE RESTRICT,
     created_at   TIMESTAMP DEFAULT NOW(),
-    UNIQUE (event_id, artist_id)
+    UNIQUE (id_event, id_artist)
 );
 
 -- ============================================================
 -- 5. TECHNICAL_RIDER — Технический райдер
 -- ============================================================
 CREATE TABLE technical_rider (
-    rider_id     SERIAL PRIMARY KEY,
+    id_rider     SERIAL PRIMARY KEY,
     requirements TEXT NOT NULL,
     created_at   TIMESTAMP DEFAULT NOW(),
     updated_at   TIMESTAMP DEFAULT NOW(),
-    booking_id   INTEGER NOT NULL UNIQUE REFERENCES booking(booking_id) ON DELETE CASCADE
+    id_booking   INTEGER NOT NULL UNIQUE REFERENCES booking(id_booking) ON DELETE CASCADE
 );
 
 -- ============================================================
 -- 6. EQUIPMENT — Оборудование площадки
 -- ============================================================
 CREATE TABLE equipment (
-    equipment_id SERIAL PRIMARY KEY,
+    id_equipment SERIAL PRIMARY KEY,
     name         VARCHAR(300) NOT NULL,
     type         VARCHAR(100) NOT NULL,
     status       VARCHAR(50) NOT NULL DEFAULT 'available'
@@ -91,7 +91,7 @@ CREATE TABLE equipment (
                  CHECK (ownership IN ('own','rented')),
     cost         NUMERIC(12,2) NOT NULL DEFAULT 0.00 CHECK (cost >= 0),
     description  TEXT,
-    venue_id     INTEGER NOT NULL REFERENCES venue(venue_id) ON DELETE RESTRICT,
+    id_venue     INTEGER NOT NULL REFERENCES venue(id_venue) ON DELETE RESTRICT,
     created_at   TIMESTAMP DEFAULT NOW()
 );
 
@@ -99,20 +99,20 @@ CREATE TABLE equipment (
 -- 7. RIDER_EQUIPMENT — Позиции райдера (связь райдер-оборудование)
 -- ============================================================
 CREATE TABLE rider_equipment (
-    id            SERIAL PRIMARY KEY,
+    id_rider_equipment            SERIAL PRIMARY KEY,
     quantity      INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0),
     is_provided   BOOLEAN NOT NULL DEFAULT FALSE,
     notes         TEXT,
-    rider_id      INTEGER NOT NULL REFERENCES technical_rider(rider_id) ON DELETE CASCADE,
-    equipment_id  INTEGER NOT NULL REFERENCES equipment(equipment_id) ON DELETE RESTRICT,
-    UNIQUE (rider_id, equipment_id)
+    id_rider      INTEGER NOT NULL REFERENCES technical_rider(id_rider) ON DELETE CASCADE,
+    id_equipment  INTEGER NOT NULL REFERENCES equipment(id_equipment) ON DELETE RESTRICT,
+    UNIQUE (id_rider, id_equipment)
 );
 
 -- ============================================================
 -- 8. TICKET — Билет
 -- ============================================================
 CREATE TABLE ticket (
-    ticket_id  SERIAL PRIMARY KEY,
+    id_ticket  SERIAL PRIMARY KEY,
     category   VARCHAR(100) NOT NULL,
     price      NUMERIC(10,2) NOT NULL CHECK (price >= 0),
     status     VARCHAR(20) NOT NULL DEFAULT 'free'
@@ -120,7 +120,7 @@ CREATE TABLE ticket (
     buyer_name  VARCHAR(200),
     buyer_phone VARCHAR(30),
     sold_at     TIMESTAMP,
-    event_id   INTEGER NOT NULL REFERENCES event(event_id) ON DELETE CASCADE,
+    id_event   INTEGER NOT NULL REFERENCES event(id_event) ON DELETE CASCADE,
     created_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -128,7 +128,7 @@ CREATE TABLE ticket (
 -- 9. STAFF — Персонал
 -- ============================================================
 CREATE TABLE staff (
-    staff_id   SERIAL PRIMARY KEY,
+    id_staff   SERIAL PRIMARY KEY,
     full_name  VARCHAR(300) NOT NULL,
     role       VARCHAR(100) NOT NULL,
     phone      VARCHAR(30),
@@ -141,25 +141,25 @@ CREATE TABLE staff (
 -- 10. STAFF_ASSIGNMENT — Назначение персонала на мероприятие
 -- ============================================================
 CREATE TABLE staff_assignment (
-    assignment_id  SERIAL PRIMARY KEY,
+    id_assignment  SERIAL PRIMARY KEY,
     role_at_event  VARCHAR(100) NOT NULL,
     rate           NUMERIC(10,2),
-    event_id       INTEGER NOT NULL REFERENCES event(event_id) ON DELETE CASCADE,
-    staff_id       INTEGER NOT NULL REFERENCES staff(staff_id) ON DELETE RESTRICT,
+    id_event       INTEGER NOT NULL REFERENCES event(id_event) ON DELETE CASCADE,
+    id_staff       INTEGER NOT NULL REFERENCES staff(id_staff) ON DELETE RESTRICT,
     created_at     TIMESTAMP DEFAULT NOW(),
-    UNIQUE (event_id, staff_id)
+    UNIQUE (id_event, id_staff)
 );
 
 -- ============================================================
 -- 11. EXPENSE — Расходы по мероприятию
 -- ============================================================
 CREATE TABLE expense (
-    expense_id   SERIAL PRIMARY KEY,
+    id_expense   SERIAL PRIMARY KEY,
     category     VARCHAR(100) NOT NULL,
     amount       NUMERIC(12,2) NOT NULL CHECK (amount > 0),
     description  TEXT,
     expense_date DATE NOT NULL DEFAULT CURRENT_DATE,
-    event_id     INTEGER NOT NULL REFERENCES event(event_id) ON DELETE CASCADE,
+    id_event     INTEGER NOT NULL REFERENCES event(id_event) ON DELETE CASCADE,
     created_at   TIMESTAMP DEFAULT NOW()
 );
 
@@ -174,22 +174,22 @@ CREATE INDEX idx_event_date ON event(event_date);
 CREATE INDEX idx_event_status ON event(status);
 
 -- Поиск мероприятий по площадке
-CREATE INDEX idx_event_venue ON event(venue_id);
+CREATE INDEX idx_event_venue ON event(id_venue);
 
 -- Поиск бронирований по статусу
 CREATE INDEX idx_booking_status ON booking(status);
 
 -- Поиск бронирований по артисту
-CREATE INDEX idx_booking_artist ON booking(artist_id);
+CREATE INDEX idx_booking_artist ON booking(id_artist);
 
 -- Поиск билетов по мероприятию и статусу (для подсчёта продаж)
-CREATE INDEX idx_ticket_event_status ON ticket(event_id, status);
+CREATE INDEX idx_ticket_event_status ON ticket(id_event, status);
 
 -- Поиск расходов по дате
 CREATE INDEX idx_expense_date ON expense(expense_date);
 
 -- Поиск оборудования по площадке и типу
-CREATE INDEX idx_equipment_venue_type ON equipment(venue_id, type);
+CREATE INDEX idx_equipment_venue_type ON equipment(id_venue, type);
 
 -- ============================================================
 -- ПОЛЬЗОВАТЕЛЬСКИЕ ПРЕДСТАВЛЕНИЯ (VIEW)
@@ -198,73 +198,73 @@ CREATE INDEX idx_equipment_venue_type ON equipment(venue_id, type);
 -- Представление 1: Финансовый итог по мероприятию
 CREATE OR REPLACE VIEW v_event_financial_summary AS
 SELECT
-    e.event_id,
+    e.id_event,
     e.title,
     e.event_date,
     e.status,
     v.name AS venue_name,
-    COALESCE((SELECT SUM(t.price) FROM ticket t WHERE t.event_id = e.event_id AND t.status = 'sold'), 0) AS total_revenue,
+    COALESCE((SELECT SUM(t.price) FROM ticket t WHERE t.id_event = e.id_event AND t.status = 'sold'), 0) AS total_revenue,
     (
-        COALESCE((SELECT SUM(ex.amount) FROM expense ex WHERE ex.event_id = e.event_id), 0)
+        COALESCE((SELECT SUM(ex.amount) FROM expense ex WHERE ex.id_event = e.id_event), 0)
         +
         COALESCE((
             SELECT SUM(re.quantity * eq.cost)
             FROM booking b
-            JOIN technical_rider tr ON tr.booking_id = b.booking_id
-            JOIN rider_equipment re ON re.rider_id = tr.rider_id
-            JOIN equipment eq ON eq.equipment_id = re.equipment_id
-            WHERE b.event_id = e.event_id AND eq.ownership = 'rented'
+            JOIN technical_rider tr ON tr.id_booking = b.id_booking
+            JOIN rider_equipment re ON re.id_rider = tr.id_rider
+            JOIN equipment eq ON eq.id_equipment = re.id_equipment
+            WHERE b.id_event = e.id_event AND eq.ownership = 'rented'
         ), 0)
     ) AS total_expenses,
     (
-        COALESCE((SELECT SUM(t.price) FROM ticket t WHERE t.event_id = e.event_id AND t.status = 'sold'), 0)
+        COALESCE((SELECT SUM(t.price) FROM ticket t WHERE t.id_event = e.id_event AND t.status = 'sold'), 0)
         -
         (
-            COALESCE((SELECT SUM(ex.amount) FROM expense ex WHERE ex.event_id = e.event_id), 0)
+            COALESCE((SELECT SUM(ex.amount) FROM expense ex WHERE ex.id_event = e.id_event), 0)
             +
             COALESCE((
                 SELECT SUM(re.quantity * eq.cost)
                 FROM booking b
-                JOIN technical_rider tr ON tr.booking_id = b.booking_id
-                JOIN rider_equipment re ON re.rider_id = tr.rider_id
-                JOIN equipment eq ON eq.equipment_id = re.equipment_id
-                WHERE b.event_id = e.event_id AND eq.ownership = 'rented'
+                JOIN technical_rider tr ON tr.id_booking = b.id_booking
+                JOIN rider_equipment re ON re.id_rider = tr.id_rider
+                JOIN equipment eq ON eq.id_equipment = re.id_equipment
+                WHERE b.id_event = e.id_event AND eq.ownership = 'rented'
             ), 0)
         )
     ) AS net_profit,
-    COALESCE((SELECT COUNT(*) FROM ticket t WHERE t.event_id = e.event_id AND t.status = 'sold'), 0) AS tickets_sold,
-    COALESCE((SELECT COUNT(*) FROM ticket t WHERE t.event_id = e.event_id), 0) AS tickets_total
+    COALESCE((SELECT COUNT(*) FROM ticket t WHERE t.id_event = e.id_event AND t.status = 'sold'), 0) AS tickets_sold,
+    COALESCE((SELECT COUNT(*) FROM ticket t WHERE t.id_event = e.id_event), 0) AS tickets_total
 FROM event e
-JOIN venue v ON e.venue_id = v.venue_id;
+JOIN venue v ON e.id_venue = v.id_venue;
 
 -- Представление 2: Загруженность площадки по месяцам
 CREATE OR REPLACE VIEW v_venue_load_monthly AS
 SELECT
-    v.venue_id,
+    v.id_venue,
     v.name AS venue_name,
     DATE_TRUNC('month', e.event_date) AS month,
-    COUNT(e.event_id) AS events_count,
-    COUNT(e.event_id) FILTER (WHERE e.status = 'completed') AS completed_count,
+    COUNT(e.id_event) AS events_count,
+    COUNT(e.id_event) FILTER (WHERE e.status = 'completed') AS completed_count,
     ROUND(AVG(
-        COUNT(t.ticket_id) FILTER (WHERE t.status = 'sold')::NUMERIC
+        COUNT(t.id_ticket) FILTER (WHERE t.status = 'sold')::NUMERIC
         / NULLIF(v.capacity, 0) * 100
-    ) OVER (PARTITION BY v.venue_id, DATE_TRUNC('month', e.event_date)), 1) AS avg_fill_pct
+    ) OVER (PARTITION BY v.id_venue, DATE_TRUNC('month', e.event_date)), 1) AS avg_fill_pct
 FROM venue v
-JOIN event e ON e.venue_id = v.venue_id
-LEFT JOIN ticket t ON t.event_id = e.event_id
-GROUP BY v.venue_id, v.name, e.event_id, e.event_date, e.status, v.capacity;
+JOIN event e ON e.id_venue = v.id_venue
+LEFT JOIN ticket t ON t.id_event = e.id_event
+GROUP BY v.id_venue, v.name, e.id_event, e.event_date, e.status, v.capacity;
 
 -- Представление 3: Сводка по артистам
 CREATE OR REPLACE VIEW v_artist_summary AS
 SELECT
-    a.artist_id,
+    a.id_artist,
     a.name AS artist_name,
     a.genre,
-    COUNT(b.booking_id) AS total_bookings,
-    COUNT(b.booking_id) FILTER (WHERE b.status = 'confirmed') AS confirmed_bookings,
+    COUNT(b.id_booking) AS total_bookings,
+    COUNT(b.id_booking) FILTER (WHERE b.status = 'confirmed') AS confirmed_bookings,
     ROUND(AVG(b.fee), 2) AS avg_fee,
     MAX(e.event_date) AS last_performance
 FROM artist a
-LEFT JOIN booking b ON b.artist_id = a.artist_id
-LEFT JOIN event e ON e.event_id = b.event_id
-GROUP BY a.artist_id, a.name, a.genre;
+LEFT JOIN booking b ON b.id_artist = a.id_artist
+LEFT JOIN event e ON e.id_event = b.id_event
+GROUP BY a.id_artist, a.name, a.genre;

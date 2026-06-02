@@ -253,7 +253,7 @@ const openCreateModal = () => {
 }
 
 const openEditModal = (row) => {
-  editingId.value = row.artist_id
+  editingId.value = row.id_artist
   Object.assign(form, {
     name: row.name,
     genre: row.genre || '',
@@ -300,7 +300,7 @@ const handleDelete = (row) => {
     }
   ).then(async () => {
     try {
-      await client.delete(`/api/artists/${row.artist_id}`)
+      await client.delete(`/api/artists/${row.id_artist}`)
       ElMessage.success('Артист успешно удален')
       loadArtists()
     } catch (error) {
@@ -321,7 +321,7 @@ const viewRider = async (artist) => {
   riderLoading.value = true
   riderData.value = null
   try {
-    const res = await client.get(`/api/artists/${artist.artist_id}/rider`)
+    const res = await client.get(`/api/artists/${artist.id_artist}/rider`)
     riderData.value = res.data
   } catch (error) {
     // 404 означает отсутствие райдера

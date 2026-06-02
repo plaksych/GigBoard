@@ -323,16 +323,16 @@ def output_report(title: str, headers: list[str], rows: list[list], format: str,
 # ЭНДПОИНТЫ ОТЧЕТОВ
 # ============================================================
 
-@router.get("/event/{event_id}/financial")
+@router.get("/event/{id_event}/financial")
 def get_event_financial_report(
-    event_id: int,
+    id_event: int,
     format: str = Query("html", description="Формат: pdf, xlsx, html"),
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer"]))
 ):
     """Генерирует финансовый отчет по конкретному мероприятию."""
-    sql = text("SELECT * FROM v_event_financial_summary WHERE event_id = :event_id")
-    row = db.execute(sql, {"event_id": event_id}).fetchone()
+    sql = text("SELECT * FROM v_event_financial_summary WHERE id_event = :id_event")
+    row = db.execute(sql, {"id_event": id_event}).fetchone()
     
     if not row:
         raise HTTPException(status_code=404, detail="Финансовая сводка по мероприятию не найдена")
@@ -355,7 +355,7 @@ def get_event_financial_report(
     ]]
     
     summary = f"Итог: Чистая прибыль составляет {row.net_profit} ₽. Заполняемость зала: {row.tickets_sold} из {row.tickets_total} мест."
-    return output_report(title, headers, rows, format, summary, f"event_{event_id}_financial")
+    return output_report(title, headers, rows, format, summary, f"event_{id_event}_financial")
 
 @router.get("/sales")
 def get_sales_report(
@@ -367,9 +367,9 @@ def get_sales_report(
 ):
     """Генерирует отчет по продажам билетов за период времени."""
     sql = """
-        SELECT e.title, e.event_date, t.category, COUNT(t.ticket_id) as sold_count, SUM(t.price) as revenue
+        SELECT e.title, e.event_date, t.category, COUNT(t.id_ticket) as sold_count, SUM(t.price) as revenue
         FROM ticket t
-        JOIN event e ON t.event_id = e.event_id
+        JOIN event e ON t.id_event = e.id_event
         WHERE t.status = 'sold'
     """
     params = {}
@@ -380,7 +380,7 @@ def get_sales_report(
         sql += " AND e.event_date <= :date_to"
         params["date_to"] = datetime.combine(date_to, datetime.max.time())
         
-    sql += " GROUP BY e.event_id, e.title, e.event_date, t.category ORDER BY e.event_date DESC"
+    sql += " GROUP BY e.id_event, e.title, e.event_date, t.category ORDER BY e.event_date DESC"
     
     result = db.execute(text(sql), params).fetchall()
     
@@ -439,7 +439,7 @@ def get_venue_load_report(
     
     for row in result:
         rows.append([
-            row.venue_id,
+            row.id_venue,
             row.venue_name,
             row.month.strftime('%m.%Y') if row.month else '',
             row.events_count,
@@ -465,7 +465,7 @@ def get_artists_report(
     
     for row in result:
         rows.append([
-            row.artist_id,
+            row.id_artist,
             row.artist_name,
             row.genre or '',
             row.total_bookings,

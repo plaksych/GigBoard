@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/tickets", tags=["tickets"])
 
 @router.get("/", response_model=list[TicketResponse])
 def list_tickets(
-    event_id: Optional[int] = None,
+    id_event: Optional[int] = None,
     status: Optional[str] = None,
     skip: int = Query(0, ge=0),
     limit: int = Query(10000, le=100000),
@@ -21,8 +21,8 @@ def list_tickets(
 ):
     """Возвращает список билетов с фильтрацией."""
     query = db.query(Ticket)
-    if event_id is not None:
-        query = query.filter(Ticket.event_id == event_id)
+    if id_event is not None:
+        query = query.filter(Ticket.id_event == id_event)
     if status:
         query = query.filter(Ticket.status == status)
     return query.offset(skip).limit(limit).all()
@@ -34,7 +34,7 @@ def create_ticket(
     current_user = Depends(require_role(["organizer", "cashier"]))
 ):
     """Создает новый свободный билет."""
-    event = db.query(Event).filter(Event.event_id == data.event_id).first()
+    event = db.query(Event).filter(Event.id_event == data.id_event).first()
     if not event:
         raise HTTPException(status_code=400, detail="Указанное мероприятие не существует")
         
@@ -44,9 +44,9 @@ def create_ticket(
     db.refresh(ticket)
     return ticket
 
-@router.post("/{ticket_id}/sell", response_model=TicketResponse)
+@router.post("/{id_ticket}/sell", response_model=TicketResponse)
 def sell_ticket(
-    ticket_id: int,
+    id_ticket: int,
     data: TicketSell,
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer", "cashier"]))
@@ -54,9 +54,9 @@ def sell_ticket(
     """Оформляет продажу билета через хранимую процедуру sp_sell_ticket."""
     try:
         db.execute(
-            text("CALL sp_sell_ticket(:ticket_id, :buyer_name, :buyer_phone)"),
+            text("CALL sp_sell_ticket(:id_ticket, :buyer_name, :buyer_phone)"),
             {
-                "ticket_id": ticket_id,
+                "id_ticket": id_ticket,
                 "buyer_name": data.buyer_name,
                 "buyer_phone": data.buyer_phone
             }
@@ -70,17 +70,17 @@ def sell_ticket(
             raise HTTPException(status_code=400, detail=clean_msg)
         raise HTTPException(status_code=400, detail=f"Ошибка выполнения процедуры: {error_msg}")
         
-    ticket = db.query(Ticket).filter(Ticket.ticket_id == ticket_id).first()
+    ticket = db.query(Ticket).filter(Ticket.id_ticket == id_ticket).first()
     return ticket
 
-@router.post("/{ticket_id}/refund", response_model=TicketResponse)
+@router.post("/{id_ticket}/refund", response_model=TicketResponse)
 def refund_ticket(
-    ticket_id: int,
+    id_ticket: int,
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer", "cashier"]))
 ):
     """Оформляет возврат билета (триггер в БД автоматически очистит данные покупателя)."""
-    ticket = db.query(Ticket).filter(Ticket.ticket_id == ticket_id).first()
+    ticket = db.query(Ticket).filter(Ticket.id_ticket == id_ticket).first()
     if not ticket:
         raise HTTPException(status_code=404, detail="Билет не найден")
         
@@ -92,14 +92,14 @@ def refund_ticket(
     db.refresh(ticket)
     return ticket
 
-@router.get("/event/{event_id}/guests", response_model=list[TicketResponse])
+@router.get("/event/{id_event}/guests", response_model=list[TicketResponse])
 def list_guests(
-    event_id: int,
+    id_event: int,
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer", "cashier"]))
 ):
     """Возвращает список проданных билетов (гостей) на мероприятие."""
     return db.query(Ticket).filter(
-        Ticket.event_id == event_id,
+        Ticket.id_event == id_event,
         Ticket.status == "sold"
     ).all()

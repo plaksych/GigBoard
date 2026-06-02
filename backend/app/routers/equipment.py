@@ -11,7 +11,7 @@ router = APIRouter(prefix="/api/equipment", tags=["equipment"])
 
 @router.get("/", response_model=list[EquipmentResponse])
 def list_equipment(
-    venue_id: Optional[int] = None,
+    id_venue: Optional[int] = None,
     type: Optional[str] = None,
     status: Optional[str] = None,
     db: Session = Depends(get_db),
@@ -19,8 +19,8 @@ def list_equipment(
 ):
     """Возвращает список оборудования площадок с фильтрацией."""
     query = db.query(Equipment)
-    if venue_id is not None:
-        query = query.filter(Equipment.venue_id == venue_id)
+    if id_venue is not None:
+        query = query.filter(Equipment.id_venue == id_venue)
     if type:
         query = query.filter(Equipment.type == type)
     if status:
@@ -34,7 +34,7 @@ def create_equipment(
     current_user = Depends(require_role(["organizer", "tech_director"]))
 ):
     """Добавляет новое оборудование."""
-    venue = db.query(Venue).filter(Venue.venue_id == data.venue_id).first()
+    venue = db.query(Venue).filter(Venue.id_venue == data.id_venue).first()
     if not venue:
         raise HTTPException(status_code=400, detail="Указанная площадка не существует")
         
@@ -44,20 +44,20 @@ def create_equipment(
     db.refresh(equipment)
     return equipment
 
-@router.put("/{equipment_id}", response_model=EquipmentResponse)
+@router.put("/{id_equipment}", response_model=EquipmentResponse)
 def update_equipment(
-    equipment_id: int,
+    id_equipment: int,
     data: EquipmentUpdate,
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer", "tech_director"]))
 ):
     """Обновляет статус и данные оборудования."""
-    equipment = db.query(Equipment).filter(Equipment.equipment_id == equipment_id).first()
+    equipment = db.query(Equipment).filter(Equipment.id_equipment == id_equipment).first()
     if not equipment:
         raise HTTPException(status_code=404, detail="Оборудование не найдено")
         
-    if data.venue_id is not None:
-        venue = db.query(Venue).filter(Venue.venue_id == data.venue_id).first()
+    if data.id_venue is not None:
+        venue = db.query(Venue).filter(Venue.id_venue == data.id_venue).first()
         if not venue:
             raise HTTPException(status_code=400, detail="Указанная площадка не существует")
             
@@ -68,14 +68,14 @@ def update_equipment(
     db.refresh(equipment)
     return equipment
 
-@router.delete("/{equipment_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{id_equipment}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_equipment(
-    equipment_id: int,
+    id_equipment: int,
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer", "tech_director"]))
 ):
     """Удаляет оборудование из базы данных."""
-    equipment = db.query(Equipment).filter(Equipment.equipment_id == equipment_id).first()
+    equipment = db.query(Equipment).filter(Equipment.id_equipment == id_equipment).first()
     if not equipment:
         raise HTTPException(status_code=404, detail="Оборудование не найдено")
         

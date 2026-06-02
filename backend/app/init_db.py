@@ -5,7 +5,7 @@ from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 from passlib.hash import pbkdf2_sha256
 
 # Вспомогательные пути к SQL-файлам в родительском каталоге
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCHEMA_PATH = os.path.join(BASE_DIR, "GigBoard_Appendix1_DB_Schema.sql")
 TRIGGERS_PATH = os.path.join(BASE_DIR, "GigBoard_Appendix2_Triggers.sql")
 
@@ -114,7 +114,7 @@ def create_user_table(conn):
     cursor = conn.cursor()
     create_table_sql = """
     CREATE TABLE IF NOT EXISTS app_user (
-        user_id SERIAL PRIMARY KEY,
+        id_user SERIAL PRIMARY KEY,
         username VARCHAR(100) UNIQUE NOT NULL,
         hashed_password VARCHAR(255) NOT NULL,
         role VARCHAR(50) NOT NULL CHECK (role IN ('organizer', 'manager', 'cashier', 'tech_director')),
@@ -282,7 +282,7 @@ def seed_data(conn):
                 
             for title, dt, et, status, budget, desc, v_id in events:
                 cursor.execute("""
-                    INSERT INTO event (title, event_date, event_type, status, budget, description, venue_id)
+                    INSERT INTO event (title, event_date, event_type, status, budget, description, id_venue)
                     VALUES (%s, %s, %s, %s, %s, %s, %s)
                 """, (title, dt, et, status, budget, desc, v_id))
             print("Тестовые мероприятия добавлены (всего 100).")
@@ -303,21 +303,21 @@ def seed_data(conn):
             ]
             
             booked_events = {1, 2, 3, 5, 6, 7, 8, 9}
-            for event_id in range(1, 101):
-                if event_id in booked_events:
+            for id_event in range(1, 101):
+                if id_event in booked_events:
                     continue
-                artist_id = (event_id % 100) + 1
-                artist_name = artists[artist_id - 1][0]
-                event_title = events[event_id - 1][0]
-                fee = 15000.00 * (1 + (event_id % 10))
-                status = "confirmed" if event_id <= 50 else "negotiation"
+                id_artist = (id_event % 100) + 1
+                artist_name = artists[id_artist - 1][0]
+                event_title = events[id_event - 1][0]
+                fee = 15000.00 * (1 + (id_event % 10))
+                status = "confirmed" if id_event <= 50 else "negotiation"
                 notes = f"Официальный контракт с артистом {artist_name} на участие в мероприятии '{event_title}'. Все условия согласованы."
                 b_date = "2026-01-01"
-                bookings.append((fee, status, b_date, notes, event_id, artist_id))
+                bookings.append((fee, status, b_date, notes, id_event, id_artist))
                 
             for fee, status, b_date, notes, e_id, a_id in bookings:
                 cursor.execute("""
-                    INSERT INTO booking (fee, status, booking_date, notes, event_id, artist_id)
+                    INSERT INTO booking (fee, status, booking_date, notes, id_event, id_artist)
                     VALUES (%s, %s, %s, %s, %s, %s)
                 """, (fee, status, b_date, notes, e_id, a_id))
             print("Тестовые бронирования добавлены (всего 100).")
@@ -325,7 +325,7 @@ def seed_data(conn):
         # 6. Вставляем технические райдеры (technical_rider) - детально под каждый жанр
         cursor.execute("SELECT COUNT(*) FROM technical_rider")
         if cursor.fetchone()[0] == 0:
-            cursor.execute("SELECT booking_id, event_id, artist_id FROM booking ORDER BY booking_id")
+            cursor.execute("SELECT id_booking, id_event, id_artist FROM booking ORDER BY id_booking")
             db_bookings = cursor.fetchall()
             
             riders_dict = {
@@ -418,7 +418,7 @@ def seed_data(conn):
 - 1 радиомикрофон для конферанса и общения со зрителями."""
                 
                 cursor.execute("""
-                    INSERT INTO technical_rider (requirements, booking_id)
+                    INSERT INTO technical_rider (requirements, id_booking)
                     VALUES (%s, %s)
                 """, (req, b_id))
             print("Технические райдеры добавлены (всего 100).")
@@ -469,7 +469,7 @@ def seed_data(conn):
                 
             for name, eq_type, status, own, desc, cost, v_id in equipments:
                 cursor.execute("""
-                    INSERT INTO equipment (name, type, status, ownership, description, cost, venue_id)
+                    INSERT INTO equipment (name, type, status, ownership, description, cost, id_venue)
                     VALUES (%s, %s, %s, %s, %s, %s, %s)
                 """, (name, eq_type, status, own, desc, cost, v_id))
             print("Тестовое оборудование добавлено (всего 100).")
@@ -477,10 +477,10 @@ def seed_data(conn):
         # 7.5. Вставляем позиции райдера (rider_equipment)
         cursor.execute("SELECT COUNT(*) FROM rider_equipment")
         if cursor.fetchone()[0] == 0:
-            cursor.execute("SELECT rider_id FROM technical_rider ORDER BY rider_id")
+            cursor.execute("SELECT id_rider FROM technical_rider ORDER BY id_rider")
             riders = [r[0] for r in cursor.fetchall()]
             
-            cursor.execute("SELECT equipment_id FROM equipment ORDER BY equipment_id")
+            cursor.execute("SELECT id_equipment FROM equipment ORDER BY id_equipment")
             equipments_list = [eq[0] for eq in cursor.fetchall()]
             
             if riders and equipments_list:
@@ -494,9 +494,9 @@ def seed_data(conn):
                     
                 for r_id, eq_id, qty, is_prov, notes in rider_eqs:
                     cursor.execute("""
-                        INSERT INTO rider_equipment (rider_id, equipment_id, quantity, is_provided, notes)
+                        INSERT INTO rider_equipment (id_rider, id_equipment, quantity, is_provided, notes)
                         VALUES (%s, %s, %s, %s, %s)
-                        ON CONFLICT (rider_id, equipment_id) DO NOTHING
+                        ON CONFLICT (id_rider, id_equipment) DO NOTHING
                     """, (r_id, eq_id, qty, is_prov, notes))
                 print("Связи райдер-оборудование (rider_equipment) добавлены (всего 200).")
 
@@ -538,16 +538,16 @@ def seed_data(conn):
             assignments = []
             roles_at_event = ["Старший звукорежиссер", "Светоинженер сцены", "Стейдж-менеджер", "Дежурный техник", "Администратор зала", "Сотрудник охраны"]
             
-            for event_id in range(1, 101):
+            for id_event in range(1, 101):
                 for j in range(1, 3):
-                    staff_id = ((event_id + j * 17) % 100) + 1
-                    role_at_event = roles_at_event[(event_id + j) % len(roles_at_event)]
-                    rate = 3000.00 + (event_id % 4) * 1000.00
-                    assignments.append((role_at_event, rate, event_id, staff_id))
+                    id_staff = ((id_event + j * 17) % 100) + 1
+                    role_at_event = roles_at_event[(id_event + j) % len(roles_at_event)]
+                    rate = 3000.00 + (id_event % 4) * 1000.00
+                    assignments.append((role_at_event, rate, id_event, id_staff))
                     
             for role, rate, e_id, s_id in assignments:
                 cursor.execute("""
-                    INSERT INTO staff_assignment (role_at_event, rate, event_id, staff_id)
+                    INSERT INTO staff_assignment (role_at_event, rate, id_event, id_staff)
                     VALUES (%s, %s, %s, %s)
                 """, (role, rate, e_id, s_id))
             print("Назначения персонала добавлены (всего 200).")
@@ -557,14 +557,14 @@ def seed_data(conn):
         if cursor.fetchone()[0] == 0:
             expenses = []
             
-            for event_id in range(1, 101):
-                event_title = events[event_id - 1][0]
-                expenses.append(("Реклама", 5000.00 + (event_id % 10) * 1000.00, f"Таргетированная реклама VK и печать афиш для: {event_title}", "2026-01-01", event_id))
-                expenses.append(("Аренда оборудования", 8000.00 + (event_id % 5) * 2000.00, f"Аренда дополнительного бэклайна и спецэффектов для: {event_title}", "2026-01-01", event_id))
+            for id_event in range(1, 101):
+                event_title = events[id_event - 1][0]
+                expenses.append(("Реклама", 5000.00 + (id_event % 10) * 1000.00, f"Таргетированная реклама VK и печать афиш для: {event_title}", "2026-01-01", id_event))
+                expenses.append(("Аренда оборудования", 8000.00 + (id_event % 5) * 2000.00, f"Аренда дополнительного бэклайна и спецэффектов для: {event_title}", "2026-01-01", id_event))
                 
             for cat, amount, desc, exp_date, e_id in expenses:
                 cursor.execute("""
-                    INSERT INTO expense (category, amount, description, expense_date, event_id)
+                    INSERT INTO expense (category, amount, description, expense_date, id_event)
                     VALUES (%s, %s, %s, %s, %s)
                 """, (cat, amount, desc, exp_date, e_id))
             print("Тестовые расходы добавлены (всего 200).")
@@ -575,14 +575,14 @@ def seed_data(conn):
             buyer_names_first = ["Александр", "Сергей", "Дмитрий", "Елена", "Ольга", "Ирина", "Андрей", "Михаил", "Татьяна", "Наталья", "Владимир", "Анна"]
             buyer_names_last = ["Иванов", "Петров", "Смирнов", "Кузнецов", "Попов", "Васильев", "Соколов", "Новиков", "Федоров", "Морозов", "Волков", "Соловьев"]
             
-            for event_id in range(1, 101):
-                price_sold = 500.00 + (event_id % 5) * 100.00
-                price_free = 500.00 + (event_id % 5) * 100.00
+            for id_event in range(1, 101):
+                price_sold = 500.00 + (id_event % 5) * 100.00
+                price_free = 500.00 + (id_event % 5) * 100.00
                 
                 # 25 проданных
                 for i in range(1, 26):
-                    buyer_idx = (event_id * i) % len(buyer_names_first)
-                    buyer_last_idx = (event_id + i) % len(buyer_names_last)
+                    buyer_idx = (id_event * i) % len(buyer_names_first)
+                    buyer_last_idx = (id_event + i) % len(buyer_names_last)
                     is_female = buyer_names_first[buyer_idx][-1] in ["а", "я", "и"]
                     last_name = buyer_names_last[buyer_last_idx]
                     if is_female and last_name[-2:] == "ov":
@@ -601,16 +601,16 @@ def seed_data(conn):
                     buyer_name = f"{last_name} {buyer_names_first[buyer_idx]}"
                     
                     cursor.execute("""
-                        INSERT INTO ticket (category, price, status, buyer_name, buyer_phone, sold_at, event_id)
+                        INSERT INTO ticket (category, price, status, buyer_name, buyer_phone, sold_at, id_event)
                         VALUES (%s, %s, 'sold', %s, '+7-920-555-' || LPAD(%s::text, 4, '0'), NOW() - INTERVAL '2 days', %s)
-                    """, ("Танцпол" if i <= 20 else "VIP", price_sold if i <= 20 else price_sold * 2, buyer_name, f"{event_id}{i}", event_id))
+                    """, ("Танцпол" if i <= 20 else "VIP", price_sold if i <= 20 else price_sold * 2, buyer_name, f"{id_event}{i}", id_event))
                 
                 # 10 свободных
                 for i in range(1, 11):
                     cursor.execute("""
-                        INSERT INTO ticket (category, price, status, event_id)
+                        INSERT INTO ticket (category, price, status, id_event)
                         VALUES (%s, %s, 'free', %s)
-                    """, ("Танцпол", price_free, event_id))
+                    """, ("Танцпол", price_free, id_event))
             print("Тестовые билеты успешно добавлены (всего 3500).")
 
         # 12. Обновляем статус завершенных мероприятий

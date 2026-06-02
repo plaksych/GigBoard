@@ -15,10 +15,10 @@ def list_artists(db: Session = Depends(get_db), current_user = Depends(get_curre
     """Возвращает список всех артистов."""
     return db.query(Artist).all()
 
-@router.get("/{artist_id}", response_model=ArtistResponse)
-def get_artist(artist_id: int, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+@router.get("/{id_artist}", response_model=ArtistResponse)
+def get_artist(id_artist: int, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     """Возвращает артиста по ID."""
-    artist = db.query(Artist).filter(Artist.artist_id == artist_id).first()
+    artist = db.query(Artist).filter(Artist.id_artist == id_artist).first()
     if not artist:
         raise HTTPException(status_code=404, detail="Артист не найден")
     return artist
@@ -36,15 +36,15 @@ def create_artist(
     db.refresh(artist)
     return artist
 
-@router.put("/{artist_id}", response_model=ArtistResponse)
+@router.put("/{id_artist}", response_model=ArtistResponse)
 def update_artist(
-    artist_id: int,
+    id_artist: int,
     data: ArtistUpdate,
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer", "manager"]))
 ):
     """Обновляет информацию об артисте."""
-    artist = db.query(Artist).filter(Artist.artist_id == artist_id).first()
+    artist = db.query(Artist).filter(Artist.id_artist == id_artist).first()
     if not artist:
         raise HTTPException(status_code=404, detail="Артист не найден")
         
@@ -55,14 +55,14 @@ def update_artist(
     db.refresh(artist)
     return artist
 
-@router.delete("/{artist_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{id_artist}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_artist(
-    artist_id: int,
+    id_artist: int,
     db: Session = Depends(get_db),
     current_user = Depends(require_role(["organizer", "manager"]))
 ):
     """Удаляет артиста."""
-    artist = db.query(Artist).filter(Artist.artist_id == artist_id).first()
+    artist = db.query(Artist).filter(Artist.id_artist == id_artist).first()
     if not artist:
         raise HTTPException(status_code=404, detail="Артист не найден")
         
@@ -73,11 +73,11 @@ def delete_artist(
         db.rollback()
         raise HTTPException(status_code=400, detail="Невозможно удалить артиста (есть активные бронирования)")
 
-@router.get("/{artist_id}/rider", response_model=TechnicalRiderResponse)
-def get_artist_rider(artist_id: int, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+@router.get("/{id_artist}/rider", response_model=TechnicalRiderResponse)
+def get_artist_rider(id_artist: int, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     """Возвращает технический райдер последнего подтвержденного или созданного бронирования артиста."""
     rider = db.query(TechnicalRider).join(Booking).filter(
-        Booking.artist_id == artist_id
+        Booking.id_artist == id_artist
     ).order_by(Booking.created_at.desc()).first()
     
     if not rider:

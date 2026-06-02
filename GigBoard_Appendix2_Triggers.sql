@@ -8,37 +8,37 @@
 -- Атомарно продаёт билет: проверяет статус, обновляет запись
 -- ============================================================
 CREATE OR REPLACE PROCEDURE sp_sell_ticket(
-    p_ticket_id   INTEGER,
+    p_id_ticket   INTEGER,
     p_buyer_name  VARCHAR,
     p_buyer_phone VARCHAR
 )
 LANGUAGE plpgsql AS $$
 DECLARE
     v_status   VARCHAR(20);
-    v_event_id INTEGER;
+    v_id_event INTEGER;
     v_capacity INTEGER;
     v_sold     INTEGER;
 BEGIN
     -- Получить статус и мероприятие
-    SELECT status, event_id INTO v_status, v_event_id
-    FROM ticket WHERE ticket_id = p_ticket_id FOR UPDATE;
+    SELECT status, id_event INTO v_status, v_id_event
+    FROM ticket WHERE id_ticket = p_id_ticket FOR UPDATE;
 
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Билет с id=% не найден', p_ticket_id;
+        RAISE EXCEPTION 'Билет с id=% не найден', p_id_ticket;
     END IF;
 
     IF v_status <> 'free' THEN
         RAISE EXCEPTION 'Билет с id=% недоступен для продажи (статус: %)',
-            p_ticket_id, v_status;
+            p_id_ticket, v_status;
     END IF;
 
     -- Проверить вместимость площадки
     SELECT v.capacity INTO v_capacity
-    FROM event e JOIN venue v ON e.venue_id = v.venue_id
-    WHERE e.event_id = v_event_id;
+    FROM event e JOIN venue v ON e.id_venue = v.id_venue
+    WHERE e.id_event = v_id_event;
 
     SELECT COUNT(*) INTO v_sold
-    FROM ticket WHERE event_id = v_event_id AND status = 'sold';
+    FROM ticket WHERE id_event = v_id_event AND status = 'sold';
 
     IF v_sold >= v_capacity THEN
         RAISE EXCEPTION 'Вместимость площадки исчерпана (% мест)', v_capacity;
@@ -50,9 +50,9 @@ BEGIN
         buyer_name  = p_buyer_name,
         buyer_phone = p_buyer_phone,
         sold_at     = NOW()
-    WHERE ticket_id = p_ticket_id;
+    WHERE id_ticket = p_id_ticket;
 
-    RAISE NOTICE 'Билет % успешно продан покупателю %', p_ticket_id, p_buyer_name;
+    RAISE NOTICE 'Билет % успешно продан покупателю %', p_id_ticket, p_buyer_name;
 END;
 $$;
 
@@ -61,40 +61,40 @@ $$;
 -- Меняет статус бронирования и связанного мероприятия
 -- ============================================================
 CREATE OR REPLACE PROCEDURE sp_confirm_booking(
-    p_booking_id INTEGER
+    p_id_booking INTEGER
 )
 LANGUAGE plpgsql AS $$
 DECLARE
     v_status   VARCHAR(50);
-    v_event_id INTEGER;
+    v_id_event INTEGER;
 BEGIN
-    SELECT status, event_id INTO v_status, v_event_id
-    FROM booking WHERE booking_id = p_booking_id FOR UPDATE;
+    SELECT status, id_event INTO v_status, v_id_event
+    FROM booking WHERE id_booking = p_id_booking FOR UPDATE;
 
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Бронирование с id=% не найдено', p_booking_id;
+        RAISE EXCEPTION 'Бронирование с id=% не найдено', p_id_booking;
     END IF;
 
     IF v_status = 'confirmed' THEN
-        RAISE NOTICE 'Бронирование % уже подтверждено', p_booking_id;
+        RAISE NOTICE 'Бронирование % уже подтверждено', p_id_booking;
         RETURN;
     END IF;
 
     IF v_status = 'cancelled' THEN
-        RAISE EXCEPTION 'Невозможно подтвердить отменённое бронирование (id=%)', p_booking_id;
+        RAISE EXCEPTION 'Невозможно подтвердить отменённое бронирование (id=%)', p_id_booking;
     END IF;
 
     UPDATE booking
     SET status = 'confirmed'
-    WHERE booking_id = p_booking_id;
+    WHERE id_booking = p_id_booking;
 
     -- Если мероприятие в статусе 'planned' → переводим в 'confirmed'
     UPDATE event
     SET status     = 'confirmed',
         updated_at = NOW()
-    WHERE event_id = v_event_id AND status = 'planned';
+    WHERE id_event = v_id_event AND status = 'planned';
 
-    RAISE NOTICE 'Бронирование % подтверждено', p_booking_id;
+    RAISE NOTICE 'Бронирование % подтверждено', p_id_booking;
 END;
 $$;
 
@@ -103,7 +103,7 @@ $$;
 -- Переводит мероприятие в статус 'completed', возвращает итоги
 -- ============================================================
 CREATE OR REPLACE PROCEDURE sp_complete_event(
-    p_event_id INTEGER,
+    p_id_event INTEGER,
     OUT p_revenue  NUMERIC,
     OUT p_expenses NUMERIC,
     OUT p_profit   NUMERIC
@@ -114,10 +114,10 @@ DECLARE
     v_equipment_rent NUMERIC;
 BEGIN
     SELECT status INTO v_status
-    FROM event WHERE event_id = p_event_id FOR UPDATE;
+    FROM event WHERE id_event = p_id_event FOR UPDATE;
 
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Мероприятие с id=% не найдено', p_event_id;
+        RAISE EXCEPTION 'Мероприятие с id=% не найдено', p_id_event;
     END IF;
 
     IF v_status NOT IN ('confirmed', 'planned') THEN
@@ -126,30 +126,30 @@ BEGIN
 
     UPDATE event
     SET status = 'completed', updated_at = NOW()
-    WHERE event_id = p_event_id;
+    WHERE id_event = p_id_event;
 
     SELECT
         COALESCE(SUM(price) FILTER (WHERE status = 'sold'), 0)
     INTO p_revenue
-    FROM ticket WHERE event_id = p_event_id;
+    FROM ticket WHERE id_event = p_id_event;
 
     SELECT COALESCE(SUM(amount), 0)
     INTO p_expenses
-    FROM expense WHERE event_id = p_event_id;
+    FROM expense WHERE id_event = p_id_event;
 
     SELECT COALESCE(SUM(re.quantity * eq.cost), 0)
     INTO v_equipment_rent
     FROM booking b
-    JOIN technical_rider tr ON tr.booking_id = b.booking_id
-    JOIN rider_equipment re ON re.rider_id = tr.rider_id
-    JOIN equipment eq ON eq.equipment_id = re.equipment_id
-    WHERE b.event_id = p_event_id AND eq.ownership = 'rented';
+    JOIN technical_rider tr ON tr.id_booking = b.id_booking
+    JOIN rider_equipment re ON re.id_rider = tr.id_rider
+    JOIN equipment eq ON eq.id_equipment = re.id_equipment
+    WHERE b.id_event = p_id_event AND eq.ownership = 'rented';
 
     p_expenses := p_expenses + v_equipment_rent;
     p_profit := p_revenue - p_expenses;
 
     RAISE NOTICE 'Мероприятие % закрыто. Выручка: %, Расходы: %, Прибыль: %',
-        p_event_id, p_revenue, p_expenses, p_profit;
+        p_id_event, p_revenue, p_expenses, p_profit;
 END;
 $$;
 
@@ -191,16 +191,16 @@ RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
     v_status VARCHAR(50);
 BEGIN
-    SELECT status INTO v_status FROM event WHERE event_id = NEW.event_id;
+    SELECT status INTO v_status FROM event WHERE id_event = NEW.id_event;
 
     IF v_status = 'cancelled' THEN
         RAISE EXCEPTION
-            'Нельзя продать билет на отменённое мероприятие (event_id=%)', NEW.event_id;
+            'Нельзя продать билет на отменённое мероприятие (id_event=%)', NEW.id_event;
     END IF;
 
     IF v_status = 'completed' THEN
         RAISE EXCEPTION
-            'Нельзя продать билет на завершённое мероприятие (event_id=%)', NEW.event_id;
+            'Нельзя продать билет на завершённое мероприятие (id_event=%)', NEW.id_event;
     END IF;
 
     RETURN NEW;

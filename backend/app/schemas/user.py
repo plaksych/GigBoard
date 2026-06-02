@@ -10,7 +10,7 @@ class UserCreate(UserBase):
     password: str
 
 class UserResponse(UserBase):
-    user_id: int
+    id_user: int
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

@@ -20,7 +20,7 @@ class StaffUpdate(BaseModel):
     rate: Optional[float] = None
 
 class StaffResponse(StaffBase):
-    staff_id: int
+    id_staff: int
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -28,14 +28,14 @@ class StaffResponse(StaffBase):
 class StaffAssignmentBase(BaseModel):
     role_at_event: str
     rate: Optional[float] = None
-    event_id: int
-    staff_id: int
+    id_event: int
+    id_staff: int
 
 class StaffAssignmentCreate(StaffAssignmentBase):
     pass
 
 class StaffAssignmentResponse(StaffAssignmentBase):
-    assignment_id: int
+    id_assignment: int
     staff_name: Optional[str] = None
     event_title: Optional[str] = None
     created_at: datetime

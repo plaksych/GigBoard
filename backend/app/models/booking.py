@@ -5,13 +5,13 @@ from app.database import Base
 class Booking(Base):
     __tablename__ = "booking"
 
-    booking_id = Column(Integer, primary_key=True, autoincrement=True)
+    id_booking = Column(Integer, primary_key=True, autoincrement=True)
     fee = Column(Numeric(12, 2))
     status = Column(String(50), nullable=False, default="negotiation")
     booking_date = Column(Date, nullable=False, server_default=func.current_date())
     notes = Column(String)
-    event_id = Column(Integer, ForeignKey("event.event_id", ondelete="CASCADE"), nullable=False)
-    artist_id = Column(Integer, ForeignKey("artist.artist_id", ondelete="RESTRICT"), nullable=False)
+    id_event = Column(Integer, ForeignKey("event.id_event", ondelete="CASCADE"), nullable=False)
+    id_artist = Column(Integer, ForeignKey("artist.id_artist", ondelete="RESTRICT"), nullable=False)
     created_at = Column(DateTime, server_default=func.now())
 
     event = relationship("Event", back_populates="bookings")

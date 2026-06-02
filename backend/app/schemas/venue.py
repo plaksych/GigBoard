@@ -22,7 +22,7 @@ class VenueUpdate(BaseModel):
     email: Optional[str] = None
 
 class VenueResponse(VenueBase):
-    venue_id: int
+    id_venue: int
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
